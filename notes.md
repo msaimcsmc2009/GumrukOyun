@@ -65,8 +65,13 @@ Amaç: oynanabilir **tek günlük** prototip. Detaylar MVP'den sonra belirlenece
 istenirse değişir.
 
 - **Gün:** 8 araç, gün saati 08:00'den akar (oyun içinde 1 sn = 1 dk), 17:00'de ya da araçlar bitince gün biter.
-- **Ekran (tek ekran):** solda sekmeli belge paneli, sağda tartıdaki araç (plaka + tartı ağırlığı), üstte bilgi
-  çubuğu (tarih, saat, para, araç sayacı x/8, hata sayacı), altta **GEÇ / GEÇME** damgaları.
+- **Ekran yerleşimi (kullanıcının çizimi, 2026-12-04):**
+  - Üst ~%55: **sahne**. Araç soldan gelir ve kulübenin solunda durur. Ortanın biraz solunda direk üstünde
+    **kulübe** var, **oyuncu kulübede** oturur.
+  - Yol çizgisi sahneyi alttan ayırır.
+  - Alt kısım: **İşlem Alanı**. Oyunun işlemleri burada yapılacak; içeriği henüz belirlenmedi, şimdilik boş.
+  - Çizimde olmayan bir şey eklenmez. Önceki prototipteki üst bilgi çubuğu, belge sekmeleri ve GEÇ/GEÇME
+    kaldırıldı; mantık (`scripts/logic/`) duruyor, işlemler belirlenince İşlem Alanı'na bağlanacak.
 - **Belgeler (sekmeler):**
   - **Kurallar:** bugünün tarihi, yasaklı yük türleri, ağırlık toleransı (%5)
   - **Giriş İzni:** sürücü adı, plaka, son geçerlilik tarihi
