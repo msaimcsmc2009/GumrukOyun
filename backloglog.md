@@ -11,6 +11,12 @@ Kayıt şablonu:
 - **Notlar:** (varsa) önemli kararlar
 -->
 
+## 2026-12-04 — Papers, Please incelemesi ve yol haritası
+- **Özet:** Papers, Please'in mekanikleri ve zayıf yanları araştırıldı; alınacak/alınmayacak özellikler
+  kararlaştırıldı ve 4 fazlı plan `plan.md`'ye yazıldı (kullanıcı onayladı). Uygulama henüz başlamadı.
+- **Değişen dosyalar:** `plan.md`, `CLAUDE.md`/`AGENTS.md`
+- **Notlar:** Sıradaki iş: Faz 1 (çekirdek döngüyü İşlem Alanı'na bağlama). Kullanıcı başlat deyince.
+
 ## 2026-12-04 — MVP prototipi (tek günlük döngü) + Godot skill'leri
 - **Özet:** `notes.md` → "MVP Kapsamı"na göre tek günlük, placeholder görselli oynanabilir prototip yazıldı
   (8 araç, 4 sekmeli belge paneli, tartı, X-Ray tarama, GEÇ/GEÇME, saat/para/hata, gün sonu özeti).

@@ -43,6 +43,7 @@ Komut satırından çalıştırırken `BECKETT_ENABLE=0` ver (açık editördeki
 - `tests/` — headless testler
 - `.claude/skills/` — üçüncü taraf Godot skill'leri (kaynak/lisans: `.claude/skills/THIRD_PARTY.md`)
 - `notes.md` — oyun tasarım notları
+- `plan.md` — Papers, Please incelemesi ve faz faz geliştirme yol haritası (yeni özellikten önce oku)
 - `references/` — görsel referanslar (oyunun gerçek görünümü değil)
 - `backlog.md` — yarım kalan işler
 - `backloglog.md` — biten işlerin logu
