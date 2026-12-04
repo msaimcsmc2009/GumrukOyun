@@ -1,0 +1,72 @@
+# GümrükOyun
+
+> **Senkronizasyon kuralı:** `CLAUDE.md` ve `AGENTS.md` her zaman birebir aynı içeriğe sahip olmalıdır.
+> Birinde yapılan her değişiklik diğerine de aynen uygulanır. (`.claude/hooks/sync-agent-docs.js`
+> hook'u Claude Code içinde bunu otomatik yapar; başka bir araçla düzenliyorsan diğer dosyayı da güncelle.)
+
+## Proje Hakkında
+
+Gümrük temalı, 2D bir oyun projesi: oyuncu bir sınır kapısında gümrük memurudur ve araç
+geçişlerini kontrol eder. Oynanış referansı **Papers, Please**'dir. (Proje henüz başlangıç
+aşamasında — teknoloji, yapı ve komutlar belirlendikçe bu dosyayı güncelleyin.)
+
+**Oyun tasarım notları:** [notes.md](notes.md) — oyunla ilgili tüm detaylar (konsept, mekanikler,
+ekranlar, görsel referanslar) burada. Oyunla ilgili bir iş yapmadan önce bu dosyayı oku.
+
+## Teknoloji
+
+- _Henüz belirlenmedi_
+
+## Komutlar
+
+- Çalıştırma: _henüz yok_
+- Test: _henüz yok_
+- Build: _henüz yok_
+
+## Proje Yapısı
+
+- `notes.md` — oyun tasarım notları
+- `references/` — görsel referanslar (oyunun gerçek görünümü değil)
+- `backlog.md` — yarım kalan işler
+- `backloglog.md` — biten işlerin logu
+- `.claude/agents/` — subagent tanımları
+- `.claude/hooks/` — Claude Code hook'ları (CLAUDE.md ↔ AGENTS.md senkronu)
+
+## Subagent Sistemi
+
+Ana oturum **orkestratördür (Opus 5.5)**: işi planlar, uygun ajana dağıtır, çıktıları kontrol eder,
+kullanıcıyla iletişimi ve `backlog.md` / `backloglog.md` takibini yürütür. Altında 4 subagent vardır
+(tanımları `.claude/agents/` içinde):
+
+| Ajan | Model | Görev | Yetki |
+|---|---|---|---|
+| `kodlama-ajani` | Sonnet 5.5 | Özellik, mekanik, ekran, hata düzeltme, refactor | Tüm araçlar |
+| `arastirma-ajani` | Sonnet 5.5 | Kod tabanında arama, motor/kütüphane/teknik araştırma | Sadece okuma + web |
+| `test-ajani` | Sonnet 5.5 | Test yazma/çalıştırma, hata bulma | Sadece test dosyalarına yazar; oyun kodunu değiştirmez, hataları raporlar |
+| `basit-gorev-ajani` | Haiku 5.5 | Not güncelleme, log kaydı, taşıma/yeniden adlandırma, formatlama | Oyun mantığına dokunmaz |
+
+**Orkestratör kuralları:**
+
+- **Küçük işleri kendin yap.** Tek satırlık/tek dosyalık hızlı işler için ajan çağırma; ajanlar sıfırdan
+  başlar ve bağlamı yeniden öğrenir. Ajan; çok adımlı veya bağımsız yürütülebilecek işler içindir.
+- **Bağlam ver.** Ajana görev verirken amacı, ilgili dosyaları ve `notes.md` / `backlog.md`'den ilgili
+  kısmı prompt'a ekle.
+- **Kontrol et.** Kodlama ajanının çıktısını incele; gerekirse `test-ajani` ile doğrulat. Test ajanının
+  bulduğu hataları düzeltme için `kodlama-ajani`'na ver.
+- Bağımsız işler (ör. araştırma + basit görev) paralel çalıştırılabilir.
+- Backlog güncellemesi orkestratörün sorumluluğudur (gerekirse `basit-gorev-ajani`'na yaptırılabilir).
+
+## Backlog Kuralı
+
+- **Oturum başında** `backlog.md`'yi oku; yarım kalmış iş varsa kullanıcıya bildir ve oradan devam et.
+- Bir iş **yarıda kalırsa** (oturum biter, kullanıcı durdurur, iş birden fazla oturuma yayılır) `backlog.md`'ye
+  şablona uygun kayıt ekle/güncelle: amaç, yapılanlar, kalanlar, ilgili dosyalar, notlar.
+  Bir sonraki model yalnızca bu kayda bakarak devam edebilmeli.
+- İş **bittiğinde** önce `backloglog.md`'nin en üstüne tarihli log olarak ekle, sonra o işin kaydını
+  `backlog.md`'den temizle. **`backlog.md` dosyasının kendisi asla silinmez**; başlık ve şablon kalır,
+  yarım iş kalmadıysa sonuna "_Şu an yarım kalmış iş yok._" yazılır.
+
+## Kurallar
+
+- Yanıtlar ve açıklamalar Türkçe olmalı.
+- `CLAUDE.md` ↔ `AGENTS.md` senkron tutulmalı (yukarıdaki kurala bak).

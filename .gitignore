@@ -1,0 +1,24 @@
+# Ortam değişkenleri / gizli bilgiler
+.env
+.env.*
+!.env.example
+
+# Claude Code kişisel ayarları
+.claude/settings.local.json
+
+# İşletim sistemi
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editör
+.vscode/
+.idea/
+*.swp
+
+# Bağımlılıklar / build çıktıları
+node_modules/
+dist/
+build/
+out/
+*.log
