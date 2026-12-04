@@ -52,9 +52,33 @@ Görseller `references/` klasöründe. Hepsi **referanstır, oyunun gerçek gör
 - X-Ray sekmesi: butona basınca tarama yapılır.
 - Tarama sonucunda yükün içindeki yasak eşya gösterilir (ör. "Illegal item was found").
 
+## Teknoloji
+
+- **Godot 4.7.2, GDScript** (detay: `CLAUDE.md` → Teknoloji)
+- **Çözünürlük:** 1920×1080, piksel art için `nearest` doku filtresi, `canvas_items` stretch, oran korunur.
+- **Asset'ler:** Kullanıcı ileride gönderecek. O zamana kadar her şey **placeholder** (düz renkli kutular +
+  yazı). Kod, görsellerin sonradan kolayca takılacağı şekilde ayrık tutulur.
+
+## MVP Kapsamı (şu anki hedef)
+
+Amaç: oynanabilir **tek günlük** prototip. Detaylar MVP'den sonra belirlenecek. Aşağıdakiler **MVP varsayımlarıdır**,
+istenirse değişir.
+
+- **Gün:** 8 araç, gün saati 08:00'den akar (oyun içinde 1 sn = 1 dk), 17:00'de ya da araçlar bitince gün biter.
+- **Ekran (tek ekran):** solda sekmeli belge paneli, sağda tartıdaki araç (plaka + tartı ağırlığı), üstte bilgi
+  çubuğu (tarih, saat, para, araç sayacı x/8, hata sayacı), altta **GEÇ / GEÇME** damgaları.
+- **Belgeler (sekmeler):**
+  - **Kurallar:** bugünün tarihi, yasaklı yük türleri, ağırlık toleransı (%5)
+  - **Giriş İzni:** sürücü adı, plaka, son geçerlilik tarihi
+  - **Konşimento:** plaka, beyan edilen yük türü, beyan edilen ağırlık
+  - **X-Ray:** "Tara" butonu → gerçek yük gösterilir (yasak eşya varsa belirtilir)
+- **Tutarsızlık türleri:** plaka uyuşmazlığı (araç ↔ izin ↔ konşimento), ağırlık toleransı aşımı, süresi dolmuş
+  izin, yasaklı yük beyanı, X-Ray'de beyan dışı yasak eşya. Araçların ~%50'si temiz.
+- **Puan:** doğru karar +10 ₺, yanlış karar = hata (+1 hata, −5 ₺). Gün sonunda özet ekranı + "Yeniden başla".
+- **MVP dışında:** sürükle-bırak masa, köpek, sorgu, hikâye, ses, kayıt, çoklu gün.
+
 ## Açık Sorular / Henüz Belirlenmedi
 
-- Oyun motoru / teknoloji
 - Gün yapısı, puanlama, para sistemi, ceza sistemi
 - Belge türlerinin tam listesi ve kurallar
 - Hikâye / ülke / dönem

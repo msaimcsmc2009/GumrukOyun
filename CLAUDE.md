@@ -22,14 +22,26 @@ ekranlar, görsel referanslar) burada. Oyunla ilgili bir iş yapmadan önce bu d
 
 ## Komutlar
 
-- Çalıştırma: _henüz yok_
-- Test: _henüz yok_
+`GODOT` = `C:\Users\bilgiislem.stajyer\Desktop\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe`.
+Komut satırından çalıştırırken `BECKETT_ENABLE=0` ver (açık editördeki Beckett ile port çakışmasın).
+
+- Çalıştırma: `GODOT --path .`
+- Test: `GODOT --headless --path . --script res://tests/run_tests.gd` (çıkış kodu 0 = hepsi geçti).
+  Framework yok; `tests/run_tests.gd` `tests/test_*.gd` içindeki `test_*` metotlarını çalıştırır. Yeni test
+  dosyası `extends "res://tests/base_test.gd"` ile başlar (`class_name` değil, headless'ta bulunmaz).
+- Parse/yükleme kontrolü: `GODOT --headless --path . --import` ve `GODOT --headless --path . --quit-after 120`
+- Ekran görüntüsü: `GODOT --path . --resolution 1920x1080 --write-movie <klasör>/f.png --fixed-fps 10 --quit-after 10`
 - Build: _henüz yok_
 
 ## Proje Yapısı
 
 - `project.godot` — Godot proje dosyası
 - `addons/beckett/` — Godot MCP eklentisi (üçüncü taraf kod, elle düzenlenmez)
+- `scenes/main.tscn` — ana sahne (UI `scripts/ui/main.gd` içinde koddan kurulur)
+- `scripts/data/` — sabit veriler (`GameData`), `scripts/logic/` — sahneden bağımsız oyun mantığı
+  (`VehicleCase`, `RuleChecker`, `CaseGenerator`, `DayState`), `scripts/ui/` — arayüz
+- `tests/` — headless testler
+- `.claude/skills/` — üçüncü taraf Godot skill'leri (kaynak/lisans: `.claude/skills/THIRD_PARTY.md`)
 - `notes.md` — oyun tasarım notları
 - `references/` — görsel referanslar (oyunun gerçek görünümü değil)
 - `backlog.md` — yarım kalan işler

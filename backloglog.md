@@ -11,6 +11,18 @@ Kayıt şablonu:
 - **Notlar:** (varsa) önemli kararlar
 -->
 
+## 2026-12-04 — MVP prototipi (tek günlük döngü) + Godot skill'leri
+- **Özet:** `notes.md` → "MVP Kapsamı"na göre tek günlük, placeholder görselli oynanabilir prototip yazıldı
+  (8 araç, 4 sekmeli belge paneli, tartı, X-Ray tarama, GEÇ/GEÇME, saat/para/hata, gün sonu özeti).
+  Mantık UI'dan ayrık (`scripts/logic/`). Framework'süz headless test altyapısı + 65 test (hepsi geçiyor).
+  Gerçek pencerede 1920×1080 ekran görüntüsüyle kontrol edildi; tartı yazısı kırpılması düzeltildi.
+  GitHub skill araştırması yapıldı; 12 skill (ziva-sh/godot-skills ×5, jame581/GodotPrompter ×7) taranıp
+  `.claude/skills/`'e kopyalandı.
+- **Değişen dosyalar:** `project.godot`, `scenes/`, `scripts/`, `tests/`, `.claude/skills/`, `notes.md`, `CLAUDE.md`/`AGENTS.md`
+- **Notlar:** Bugün biten izin geçerli; tam %5 ağırlık sapması ihlal değil. Araştırmada önerilip kurulmayanlar:
+  hibi/godot-claude-kit (bash script'leri, ileride bakılabilir), Claude-Code-Game-Studios (ağır, ajan yapımızla çakışır).
+  Piksel art ölçeği (1920×1080'de mi çizilecek, 640×360'tan ×3 mü) asset'ler gelince kararlaştırılacak.
+
 ## 2026-12-04 — Godot projesi + Beckett Godot MCP kurulumu
 - **Özet:** Minimal `project.godot` (Godot 4.7) oluşturuldu. Beckett Lite v1.17.0 (MIT) GitHub release'inden
   indirilip `addons/beckett/` içine kopyalandı ve etkinleştirildi (`BeckettRuntime` autoload'u eklendi).
