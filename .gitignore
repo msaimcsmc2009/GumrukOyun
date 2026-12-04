@@ -6,6 +6,15 @@
 # Claude Code kişisel ayarları
 .claude/settings.local.json
 
+# Godot
+.godot/
+/android/
+
+# Beckett (Godot MCP) — token içerir, public repoya gitmemeli
+.beckett/
+.mcp.json
+.cursor/
+
 # İşletim sistemi
 .DS_Store
 Thumbs.db

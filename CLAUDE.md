@@ -15,7 +15,10 @@ ekranlar, görsel referanslar) burada. Oyunla ilgili bir iş yapmadan önce bu d
 
 ## Teknoloji
 
-- _Henüz belirlenmedi_
+- **Motor:** Godot 4.7.2 (`C:\Users\bilgiislem.stajyer\Desktop\Godot_v4.7.2-stable_win64.exe\`)
+- **Godot MCP:** [Beckett Lite](https://github.com/beckettlab/beckett-godot-mcp) v1.17.0 (`addons/beckett/`).
+  Editör açıkken `http://127.0.0.1:8770/mcp` üzerinde çalışır; Claude Code `.mcp.json` ile bağlanır
+  (`/mcp` → **beckett**). `.mcp.json` ve `.beckett/` token içerir, git'e gitmez. Editör kapalıyken MCP bağlanmaz.
 
 ## Komutlar
 
@@ -25,6 +28,8 @@ ekranlar, görsel referanslar) burada. Oyunla ilgili bir iş yapmadan önce bu d
 
 ## Proje Yapısı
 
+- `project.godot` — Godot proje dosyası
+- `addons/beckett/` — Godot MCP eklentisi (üçüncü taraf kod, elle düzenlenmez)
 - `notes.md` — oyun tasarım notları
 - `references/` — görsel referanslar (oyunun gerçek görünümü değil)
 - `backlog.md` — yarım kalan işler
