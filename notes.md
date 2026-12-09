@@ -72,13 +72,16 @@ istenirse değişir.
   - Alt kısım: **İşlem Alanı**. Oyunun işlemleri burada yapılacak; içeriği henüz belirlenmedi, şimdilik boş.
   - Çizimde olmayan bir şey eklenmez. Önceki prototipteki üst bilgi çubuğu, belge sekmeleri ve GEÇ/GEÇME
     kaldırıldı; mantık (`scripts/logic/`) duruyor, işlemler belirlenince İşlem Alanı'na bağlanacak.
-- **Belgeler (sekmeler):**
-  - **Kurallar:** bugünün tarihi, yasaklı yük türleri, ağırlık toleransı (%5)
-  - **Giriş İzni:** sürücü adı, plaka, son geçerlilik tarihi
-  - **Konşimento:** plaka, beyan edilen yük türü, beyan edilen ağırlık
-  - **X-Ray:** "Tara" butonu → gerçek yük gösterilir (yasak eşya varsa belirtilir)
-- **Tutarsızlık türleri:** plaka uyuşmazlığı (araç ↔ izin ↔ konşimento), ağırlık toleransı aşımı, süresi dolmuş
-  izin, yasaklı yük beyanı, X-Ray'de beyan dışı yasak eşya. Araçların ~%50'si temiz.
+- **Tek kontrol: plaka (kullanıcı kararı, 2026-12-09).** MVP'de yalnızca plaka kontrol edilir.
+  - **Belgeler (İşlem Alanı'nda kart):** **Giriş İzni** (sürücü adı, plaka) ve **Konşimento** (plaka).
+  - Oyuncu iki belgedeki plakayı karşılaştırır: aynıysa **GEÇ**, farklıysa **GEÇME**. Aracın üstünde plaka
+    gösterilmez; karşılaştırma yalnızca iki belge arasındadır.
+  - Araçların ~%50'si temiz, kalanında iki belgedeki plaka farklı.
+- **MVP'den çıkarılanlar (kodda duruyor, kapalı):** X-Ray tarama, tartı/ağırlık toleransı, izin son geçerlilik
+  tarihi, yasaklı yük. Mantıkları ve testleri `scripts/logic/` + `tests/` içinde korunur; `plan.md` Faz 3'te
+  günlük kural ilerlemesiyle tek tek açılacak.
+- _(Önceki MVP'de belgeler: Kurallar, Giriş İzni, Konşimento, X-Ray sekmeleri ve 5 tutarsızlık türü vardı;
+  commit `c880959`.)_
 - **Puan:** doğru karar +10 ₺, yanlış karar = hata (+1 hata, −5 ₺). Gün sonunda özet ekranı + "Yeniden başla".
 - **MVP dışında:** sürükle-bırak masa, köpek, sorgu, hikâye, ses, kayıt, çoklu gün.
 

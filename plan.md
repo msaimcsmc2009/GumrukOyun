@@ -70,12 +70,22 @@ doğrulamayı `test-ajani` yapar, orkestratör denetler.
 
 ### Faz 1 — Çekirdek döngüyü İşlem Alanı'na bağla
 Amaç: mevcut mantıkla tek günlük oynanabilir döngü, yeni ekran yerleşiminde.
-- Araç sahneye gelip durunca İşlem Alanı'nda belgeleri **kart** olarak gösterilir. Yerleşim sabit,
-  sürükleme yok: Giriş İzni, Konşimento ve Kurallar özeti. Tartı ağırlığı sahnede aracın altında görünür.
+
+> **Kapsam değişikliği (kullanıcı kararı, 2026-12-09):** MVP'de **yalnızca plaka** kontrol edilir.
+> Plaka, **Giriş İzni ↔ Konşimento** arasında karşılaştırılır (araç üstünde plaka gösterilmez).
+> X-Ray, tartı/ağırlık toleransı, izin tarihi ve yasaklı yük MVP'den çıkarıldı. **Kodları ve testleri
+> silinmez, kapalı tutulur**; Faz 3'te günlük kural ilerlemesiyle açılır.
+
+- **Aktif kural mekanizması:** `RuleChecker` ve `CaseGenerator` bir "aktif kurallar" listesi alır.
+  MVP'de liste yalnızca plaka kuralıdır: generator yalnızca plaka tutarsızlığı üretir (~%50 temiz),
+  checker plakayı izin ↔ konşimento olarak kontrol eder. Tüm kurallar açıkken eski davranış (ve 65 test) aynen
+  korunur. Faz 3'teki `DayRules` Resource'u bu listenin üstüne kurulur.
+- Araç sahneye gelip durunca İşlem Alanı'nda iki belge **kart** olarak gösterilir. Yerleşim sabit,
+  sürükleme yok: **Giriş İzni** (sürücü, plaka) ve **Konşimento** (plaka).
 - İşlem Alanı'nda **GEÇ / GEÇME** damgaları ve küçük bir bilgi satırı (saat, araç x/8, para, hata).
 - Karar sonrası araç sağa çıkar (GEÇ) ya da sola geri döner (GEÇME), sıradaki araç soldan gelir.
-- X-Ray: İşlem Alanı'nda "Tara" butonu, sonucu kart olarak gösterir.
 - Gün sonu özeti (mevcut özet mantığı) İşlem Alanı'nın üstüne açılır.
+- ~~X-Ray "Tara" butonu~~, ~~tartı ağırlığı~~, ~~Kurallar özeti kartı~~: MVP'de yok (Faz 3).
 - **Yeniden kullanılacaklar:** `DayState.start/submit_decision/tick`, `RuleChecker.check/reasons_to_text`,
   `CaseGenerator.generate_day`, `GameData.format_*`. Eski UI'daki belge içerikleri git geçmişinden
   (`c880959` → `scripts/ui/main.gd` `_build_*_doc`) uyarlanır.
