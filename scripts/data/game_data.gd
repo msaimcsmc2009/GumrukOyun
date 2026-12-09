@@ -10,6 +10,9 @@ const DAY_END_MINUTES := 1020  # 17:00
 const REWARD_CORRECT := 10
 const PENALTY_WRONG := 5
 
+## MVP'de aktif kurallar: yalnızca plaka (izin ↔ konşimento). Diğerleri kodda durur, kapalı (Faz 3'te açılır).
+const MVP_RULES: Array[String] = [VehicleCase.REASON_PLATE]
+
 ## Araç türleri: ad, yük ağırlık aralığı (kg), placeholder rengi
 const VEHICLE_TYPES := [
 	{"name": "Araba", "min_weight": 150, "max_weight": 600, "color": Color(0.30, 0.50, 0.80)},

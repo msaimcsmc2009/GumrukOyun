@@ -4,11 +4,12 @@ extends Control
 ##   ┌──────────────────────────────────────────┐
 ##   │ Sahne: araç soldan gelir, kulübede oyuncu │  ~%55
 ##   ├──────────────── yol çizgisi ──────────────┤
-##   │ İşlem Alanı (içeriği henüz belirlenmedi)  │
+##   │ İşlem Alanı: Giriş İzni, Konşimento, GEÇ/GEÇME │
 ##   └──────────────────────────────────────────┘
 ##
-## Her parça ayrı, isimli bir node: asset'ler gelince ilgili _build_* fonksiyonu sprite ile değiştirilir.
-## Oyun mantığı (scripts/logic/) bu ekrana henüz bağlı değil; işlemler belirlenince İşlem Alanı'na bağlanacak.
+## Akış (MVP, yalnız plaka kuralı): araç gelir -> belgeler dolar, damgalar aktifleşir -> karar ->
+## GEÇ: araç sağa çıkar / GEÇME: sola geri döner -> sıradaki araç. 8 araç ya da 17:00'de gün sonu özeti.
+## Oyun mantığı DayState'tedir; bu dosya yalnızca sahneyi kurar ve akışı yürütür.
 
 const SCREEN := Vector2(1920, 1080)
 const GROUND_Y := 600.0                       # yol çizgisi (sahne / işlem alanı sınırı)
@@ -22,6 +23,7 @@ const POLE_WIDTH := 14.0
 const VEHICLE_SIZE := Vector2(380, 170)
 const VEHICLE_STOP_X := 60.0                  # aracın durduğu yer (kulübenin solunda)
 const VEHICLE_ARRIVE_SECONDS := 2.5
+const VEHICLE_LEAVE_SECONDS := 1.5
 
 const COLOR_SKY := Color(0.55, 0.70, 0.82)
 const COLOR_ROAD := Color(0.12, 0.12, 0.12)
@@ -35,21 +37,104 @@ const COLOR_WHEEL := Color(0.08, 0.08, 0.08)
 
 var scene_root: Control
 var vehicle: Control
-var work_area: Panel
+var work_area: WorkArea
+var day: DayState
+var _tween: Tween
+var _leaving := false  # karar sonrası araç çıkış animasyonunda
 
 
 func _ready() -> void:
 	_build_scene()
 	_build_work_area()
-	arrive_vehicle()
+	day = DayState.new()
+	_start_day()
 
 
-## Aracı ekranın solundan getirip kulübenin önünde durdurur.
-func arrive_vehicle() -> void:
+func _process(delta: float) -> void:
+	if day == null or day.is_finished():
+		if day != null and not _leaving and not work_area.is_summary_visible():
+			_show_summary()
+		return
+	day.tick(delta)
+	work_area.update_info(day)
+	if day.is_finished() and not _leaving:
+		_show_summary()
+
+
+func _start_day() -> void:
+	day.start(-1, [], GameData.MVP_RULES)
+	work_area.hide_summary()
+	work_area.set_message("")
+	_leaving = false
+	_next_vehicle()
+
+
+## Sıradaki aracı soldan getirir; durunca belgeler dolar ve damgalar aktifleşir.
+func _next_vehicle() -> void:
+	work_area.clear_cards()
+	work_area.set_stamps_enabled(false)
+	work_area.update_info(day)
+	var c := day.current_case()
+	if c == null:
+		_show_summary()
+		return
+	_set_vehicle_color(c.vehicle_color)
 	vehicle.position.x = -VEHICLE_SIZE.x - 20.0
-	var tw := create_tween()
-	tw.tween_property(vehicle, "position:x", VEHICLE_STOP_X, VEHICLE_ARRIVE_SECONDS) \
+	_kill_tween()
+	_tween = create_tween()
+	_tween.tween_property(vehicle, "position:x", VEHICLE_STOP_X, VEHICLE_ARRIVE_SECONDS) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_tween.tween_callback(_on_vehicle_arrived)
+
+
+func _on_vehicle_arrived() -> void:
+	var c := day.current_case()
+	if c == null or day.is_finished():
+		return
+	work_area.show_case(c)
+	work_area.set_stamps_enabled(true)
+
+
+func _on_decision(pass_it: bool) -> void:
+	if _leaving or day.is_finished():
+		return
+	work_area.set_stamps_enabled(false)
+	var res := day.submit_decision(pass_it)
+	work_area.set_message(res["message"])
+	work_area.clear_cards()
+	work_area.update_info(day)
+	_leaving = true
+	var target_x := SCREEN.x + 20.0 if pass_it else -VEHICLE_SIZE.x - 20.0
+	_kill_tween()
+	_tween = create_tween()
+	_tween.tween_property(vehicle, "position:x", target_x, VEHICLE_LEAVE_SECONDS) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_tween.tween_callback(_on_vehicle_left)
+
+
+func _on_vehicle_left() -> void:
+	_leaving = false
+	if day.is_finished():
+		_show_summary()
+	else:
+		_next_vehicle()
+
+
+func _show_summary() -> void:
+	_kill_tween()
+	work_area.clear_cards()
+	work_area.update_info(day)
+	work_area.show_summary(day)
+
+
+func _kill_tween() -> void:
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+
+
+func _set_vehicle_color(color: Color) -> void:
+	(vehicle.get_node("Body") as ColorRect).color = color
+	(vehicle.get_node("Cabin") as ColorRect).color = color
 
 
 # ---------------------------------------------------------------- Sahne (üst kısım)
@@ -119,22 +204,12 @@ func _build_vehicle() -> void:
 # ---------------------------------------------------------------- İşlem alanı (alt kısım)
 
 func _build_work_area() -> void:
-	work_area = Panel.new()
-	work_area.name = "WorkArea"
+	work_area = WorkArea.new()
 	work_area.position = Vector2(0, GROUND_Y + ROAD_LINE_HEIGHT / 2.0)
 	work_area.size = Vector2(SCREEN.x, SCREEN.y - work_area.position.y)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = COLOR_WORK_AREA
-	work_area.add_theme_stylebox_override("panel", sb)
+	work_area.decision_made.connect(_on_decision)
+	work_area.restart_requested.connect(_start_day)
 	add_child(work_area)
-
-	var title := Label.new()
-	title.name = "Title"
-	title.text = "İşlem Alanı"
-	title.add_theme_font_size_override("font_size", 56)
-	title.add_theme_color_override("font_color", Color(1, 1, 1, 0.35))
-	title.position = Vector2(60, 40)
-	work_area.add_child(title)
 
 
 # ---------------------------------------------------------------- Yardımcılar

@@ -8,10 +8,13 @@ const MODE_CLEAN := "clean"  # temiz araç
 
 var rng := RandomNumberGenerator.new()
 var today: String = GameData.GAME_DATE
+var rules: Array[String] = VehicleCase.ALL_REASONS  # aktif kurallar: tutarsızlık yalnızca bunlardan üretilir
 
 
 ## seed_value < 0 ise rastgele tohum; >= 0 ise deterministik.
-func _init(seed_value: int = -1, p_today: String = GameData.GAME_DATE) -> void:
+## p_rules: aktif kural listesi (varsayılan tüm kurallar; MVP için GameData.MVP_RULES).
+func _init(seed_value: int = -1, p_today: String = GameData.GAME_DATE, p_rules: Array[String] = VehicleCase.ALL_REASONS) -> void:
+	rules = p_rules
 	today = p_today
 	if seed_value < 0:
 		rng.randomize()
@@ -27,7 +30,7 @@ func generate_day(count: int = GameData.VEHICLES_PER_DAY) -> Array[VehicleCase]:
 		if i < clean_count:
 			modes.append(MODE_CLEAN)
 		else:
-			modes.append(VehicleCase.ALL_REASONS[rng.randi_range(0, VehicleCase.ALL_REASONS.size() - 1)])
+			modes.append(rules[rng.randi_range(0, rules.size() - 1)])
 	# Fisher-Yates (kendi rng'miz ile, deterministik)
 	for i in range(modes.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
@@ -61,7 +64,7 @@ func generate_case(mode: String = MODE_RANDOM) -> VehicleCase:
 		if rng.randf() < 0.5:
 			fault = MODE_CLEAN
 		else:
-			fault = VehicleCase.ALL_REASONS[rng.randi_range(0, VehicleCase.ALL_REASONS.size() - 1)]
+			fault = rules[rng.randi_range(0, rules.size() - 1)]
 	_apply_fault(c, fault)
 
 	if fault == MODE_CLEAN:

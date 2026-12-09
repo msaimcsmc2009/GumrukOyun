@@ -6,6 +6,7 @@ const CAUSE_ALL_DONE := "all_done"
 const CAUSE_TIME_UP := "time_up"
 
 var today: String = GameData.GAME_DATE
+var rules: Array[String] = VehicleCase.ALL_REASONS  # aktif kurallar: tutarsızlık yalnızca bunlardan üretilir
 var cases: Array[VehicleCase] = []
 var index: int = 0  # sıradaki (henüz karar verilmemiş) aracın indeksi
 var minutes: float = GameData.DAY_START_MINUTES
@@ -18,10 +19,12 @@ var finish_cause: String = ""
 
 
 ## Yeni gün başlatır. seed_value < 0 ise rastgele. cases_override verilirse onları kullanır (test için).
-func start(seed_value: int = -1, cases_override: Array[VehicleCase] = []) -> void:
+## p_rules: aktif kural listesi (varsayılan tüm kurallar; MVP için GameData.MVP_RULES).
+func start(seed_value: int = -1, cases_override: Array[VehicleCase] = [], p_rules: Array[String] = VehicleCase.ALL_REASONS) -> void:
+	rules = p_rules
 	today = GameData.GAME_DATE
 	if cases_override.is_empty():
-		cases = CaseGenerator.new(seed_value, today).generate_day(GameData.VEHICLES_PER_DAY)
+		cases = CaseGenerator.new(seed_value, today, rules).generate_day(GameData.VEHICLES_PER_DAY)
 	else:
 		cases = cases_override.duplicate()
 	index = 0
@@ -77,7 +80,7 @@ func submit_decision(pass_it: bool) -> Dictionary:
 	var c := current_case()
 	if c == null:
 		return {"correct": false, "expected_pass": false, "reasons": [], "message": "", "finished": true}
-	var verdict := RuleChecker.evaluate(c, today)
+	var verdict := RuleChecker.evaluate(c, today, rules)
 	var expected: bool = verdict["pass"]
 	var reasons: Array = verdict["reasons"]
 	var is_correct := pass_it == expected
@@ -94,7 +97,7 @@ func submit_decision(pass_it: bool) -> Dictionary:
 		else:
 			message = "Hata: %s" % RuleChecker.reasons_to_text(reasons)
 		mistakes.append({
-			"plate": c.actual_plate,
+			"plate": c.permit_plate,  # oyuncunun gördüğü plaka (Giriş İzni); araç plakası MVP'de gösterilmez
 			"vehicle_type": c.vehicle_type,
 			"decision_pass": pass_it,
 			"expected_pass": expected,

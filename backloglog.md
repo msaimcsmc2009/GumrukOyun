@@ -11,6 +11,20 @@ Kayıt şablonu:
 - **Notlar:** (varsa) önemli kararlar
 -->
 
+## 2026-12-09 — Faz 1: çekirdek döngü İşlem Alanı'na bağlandı (yalnız plaka MVP'si)
+- **Özet:** Kullanıcı kararıyla MVP yalnız plaka kontrolüne indirildi: Giriş İzni ↔ Konşimento plakası
+  (araç üstünde plaka yok). Aktif kural mekanizması eklendi (`GameData.MVP_RULES`; `RuleChecker`,
+  `CaseGenerator`, `DayState` kural listesi alır, varsayılan tüm kurallar → eski davranış aynı). İşlem Alanı:
+  iki belge kartı, GEÇ/GEÇME, bilgi satırı; araç GEÇ'te sağa, GEÇME'de sola gider; gün sonu özeti (hatalar ayrı
+  sütunda, 8 hata sığıyor) + Yeniden başla. 73/73 test (8 yeni). 1920×1080 görüntüyle ve otomatik tam günle
+  (hepsi yanlış senaryosu dahil) kontrol edildi. Ayrıca görsel/asset araştırması `references/` altına kaydedildi.
+- **Değişen dosyalar:** `scripts/data/game_data.gd`, `scripts/logic/{rule_checker,case_generator,day_state}.gd`,
+  `scripts/ui/main.gd`, yeni `scripts/ui/{document_card,work_area}.gd`, `tests/test_active_rules.gd`,
+  `references/arastirma-gorsel-ve-asset.md`
+- **Notlar:** X-Ray/ağırlık/izin tarihi/yasaklı yük kodu kapalı duruyor (Faz 3). Özet hata satırında oyuncunun
+  gördüğü izin plakası yazılır. Açık karar: piksel art ölçeği (viewport 480×270 vs canvas_items 1920×1080)
+  küçük bir denemeyle seçilecek. Sıradaki: Faz 2 (inceleme modu + uyarı sistemi).
+
 ## 2026-12-04 — Papers, Please incelemesi ve yol haritası
 - **Özet:** Papers, Please'in mekanikleri ve zayıf yanları araştırıldı; alınacak/alınmayacak özellikler
   kararlaştırıldı ve 4 fazlı plan `plan.md`'ye yazıldı (kullanıcı onayladı). Uygulama henüz başlamadı.
