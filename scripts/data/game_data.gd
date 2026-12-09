@@ -15,6 +15,11 @@ const WARNING_PENALTY := 5  # 3. ve sonraki uyarıların cezası (₺)
 ## MVP'de aktif kurallar: yalnızca plaka (izin ↔ konşimento). Diğerleri kodda durur, kapalı (Faz 3'te açılır).
 const MVP_RULES: Array[String] = [VehicleCase.REASON_PLATE]
 
+## Kariyer (Faz 3): gün sayısı, günlük gider, iflas eşiği
+const LAST_DAY := 7
+const DAILY_EXPENSE := 30  # her gün sonunda düşülen gider (₺)
+const BANKRUPT_DAYS := 2  # üst üste bu kadar gün sonu parası < 0 ise oyun biter
+
 ## Araç türleri: ad, yük ağırlık aralığı (kg), placeholder rengi
 const VEHICLE_TYPES := [
 	{"name": "Araba", "min_weight": 150, "max_weight": 600, "color": Color(0.30, 0.50, 0.80)},
@@ -65,6 +70,19 @@ static func random_plate(rng: RandomNumberGenerator) -> String:
 	for i in n_letters:
 		letters += PLATE_LETTERS[rng.randi_range(0, PLATE_LETTERS.length() - 1)]
 	return "%02d %s %03d" % [rng.randi_range(1, 81), letters, rng.randi_range(0, 999)]
+
+
+## Konteyner mühür numarası, örn. "TR-48213"
+static func random_seal(rng: RandomNumberGenerator) -> String:
+	return "TR-%05d" % rng.randi_range(10000, 99999)
+
+
+## Verilen mühür numarasından farklı bir numara üretir.
+static func different_seal(rng: RandomNumberGenerator, original: String) -> String:
+	var s := random_seal(rng)
+	while s == original:
+		s = random_seal(rng)
+	return s
 
 
 ## Verilen plakadan farklı bir plaka üretir.

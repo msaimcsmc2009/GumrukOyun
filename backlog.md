@@ -32,7 +32,7 @@ Kayıt şablonu:
     altındaysa oyun biter. Kayıt/yükleme Faz 4'te (yok).
   - Gün başında "Gümrük Bülteni" kartı (o günün yeni kuralı). Kurallar kartı (tarih, yasaklı yükler, tolerans)
     ilgili kural aktifken görünür. Kurallar data-driven: `DayRules` Resource + `data/days/day_0N.tres`.
-- **Yapılanlar:** Faz 2 bitti (İNCELE modu, compare, uyarı sistemi; 91 test).
+- **Yapılanlar:** Faz 2 bitti (İNCELE modu, compare, uyarı sistemi; 91 test, 0f6a1bf). Faz 3a bitti (DayRules, CareerState, mühür/ruhsat; 108 test).
 - **Kalanlar:** 1) Faz 2 kodlama → test → commit. 2) Faz 3a mantık (CareerState, DayRules, mühür/ruhsat
   verisi ve kuralları, generator) → test → commit. 3) Faz 3b arayüz (bülten, kurallar/ruhsat/X-Ray kartları, tartı,
   mühür etiketi, araç türü silueti, gün geçişi, oyun sonu) → test → ekran görüntüsü → commit. 4) Log + kasa.

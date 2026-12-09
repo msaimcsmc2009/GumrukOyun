@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DayRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/logic/day_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+day_number = 7
+rules = Array[String](["plate_mismatch", "expired_permit", "banned_cargo", "weight_tolerance", "hidden_contraband", "seal_mismatch", "registration_mismatch"])
+new_rule = "registration_mismatch"
+bulletin_title = "Gümrük Bülteni - 7. Gün"
+bulletin_text = "Yeni kural: Araç ruhsatındaki plaka Giriş İzniyle, ruhsattaki araç türü de sahnedeki araçla uyuşmalıdır. Uyuşmayan araç geçemez."

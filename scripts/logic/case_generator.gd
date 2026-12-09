@@ -7,6 +7,8 @@ const MODE_CLEAN := "clean"  # temiz araç
 # Diğer modlar: VehicleCase.REASON_* kodlarından biri (o tutarsızlığı zorlar)
 
 var rng := RandomNumberGenerator.new()
+## Faz 3 alanları (mühür, ruhsat) için ayrı rng: ana rng dizisi (eski vakalar/testler) değişmesin diye.
+var _extra_rng := RandomNumberGenerator.new()
 var today: String = GameData.GAME_DATE
 var rules: Array[String] = VehicleCase.ALL_REASONS  # aktif kurallar: tutarsızlık yalnızca bunlardan üretilir
 
@@ -18,8 +20,10 @@ func _init(seed_value: int = -1, p_today: String = GameData.GAME_DATE, p_rules: 
 	today = p_today
 	if seed_value < 0:
 		rng.randomize()
+		_extra_rng.randomize()
 	else:
 		rng.seed = seed_value
+		_extra_rng.seed = seed_value * 7919 + 13
 
 
 ## Bir günlük vaka listesi: yarısı temiz (tek sayıda aşağı yuvarlanır), kalanı tutarsız; sırası karışık.
@@ -66,6 +70,7 @@ func generate_case(mode: String = MODE_RANDOM) -> VehicleCase:
 		else:
 			fault = rules[rng.randi_range(0, rules.size() - 1)]
 	_apply_fault(c, fault)
+	_fill_extras(c, fault)
 
 	if fault == MODE_CLEAN:
 		c.reasons = []
@@ -74,6 +79,26 @@ func generate_case(mode: String = MODE_RANDOM) -> VehicleCase:
 		c.reasons = [fault]
 		c.expected_pass = false
 	return c
+
+
+## Mühür ve ruhsat alanlarını doldurur (temiz); fault seal/registration ise ilgili tutarsızlığı uygular.
+## _apply_fault'tan SONRA çağrılır: ruhsat plakası, (plaka hatasıyla değişmiş olabilecek) izin plakasını izler.
+func _fill_extras(c: VehicleCase, fault: String) -> void:
+	c.seal_number = GameData.random_seal(_extra_rng)
+	c.bill_seal = c.seal_number
+	c.reg_plate = c.permit_plate
+	c.reg_type = c.vehicle_type
+	if fault == VehicleCase.REASON_SEAL:
+		c.bill_seal = GameData.different_seal(_extra_rng, c.seal_number)
+	elif fault == VehicleCase.REASON_REGISTRATION:
+		if _extra_rng.randf() < 0.5:
+			c.reg_plate = GameData.different_plate(_extra_rng, c.permit_plate)
+		else:
+			var others: Array[String] = []
+			for t in GameData.VEHICLE_TYPES:
+				if t["name"] != c.vehicle_type:
+					others.append(t["name"])
+			c.reg_type = others[_extra_rng.randi_range(0, others.size() - 1)]
 
 
 func _apply_fault(c: VehicleCase, fault: String) -> void:

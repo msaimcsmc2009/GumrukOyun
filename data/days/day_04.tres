@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DayRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/logic/day_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+day_number = 4
+rules = Array[String](["plate_mismatch", "expired_permit", "banned_cargo", "weight_tolerance"])
+new_rule = "weight_tolerance"
+bulletin_title = "Gümrük Bülteni - 4. Gün"
+bulletin_text = "Yeni kural: Tartıdaki gerçek ağırlık, konşimentoda beyan edilen ağırlıktan %5'ten fazla sapıyorsa araç geçemez."

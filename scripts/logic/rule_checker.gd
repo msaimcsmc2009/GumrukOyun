@@ -13,6 +13,11 @@ const FIELD_RULES_BANNED := "rules.banned"
 const FIELD_BILL_WEIGHT := "bill.weight"
 const FIELD_SCENE_SCALE := "scene.scale"
 const FIELD_XRAY_CONTENT := "xray.content"
+const FIELD_BILL_SEAL := "bill.seal"
+const FIELD_SCENE_SEAL := "scene.seal"
+const FIELD_REG_PLATE := "reg.plate"
+const FIELD_REG_TYPE := "reg.type"
+const FIELD_SCENE_VEHICLE := "scene.vehicle"  # sahnedeki gerçek araç türü (vehicle_type)
 
 ## Anlamlı alan çiftleri: [alan_a, alan_b, ilgili neden]. Sıra önemsizdir.
 const PAIRS := [
@@ -21,6 +26,9 @@ const PAIRS := [
 	[FIELD_BILL_CARGO, FIELD_RULES_BANNED, VehicleCase.REASON_BANNED],
 	[FIELD_BILL_WEIGHT, FIELD_SCENE_SCALE, VehicleCase.REASON_WEIGHT],
 	[FIELD_XRAY_CONTENT, FIELD_BILL_CARGO, VehicleCase.REASON_HIDDEN],
+	[FIELD_BILL_SEAL, FIELD_SCENE_SEAL, VehicleCase.REASON_SEAL],
+	[FIELD_REG_PLATE, FIELD_PERMIT_PLATE, VehicleCase.REASON_REGISTRATION],
+	[FIELD_REG_TYPE, FIELD_SCENE_VEHICLE, VehicleCase.REASON_REGISTRATION],
 ]
 
 
@@ -34,7 +42,14 @@ static func compare(c: VehicleCase, a: String, b: String, rules: Array = Vehicle
 			var reason: String = pair[2]
 			if not (reason in rules):
 				return {"comparable": false, "reason": ""}
-			return {"comparable": true, "reason": reason if _violates(c, reason, today) else ""}
+			var bad := _violates(c, reason, today)
+			if reason == VehicleCase.REASON_REGISTRATION:
+				# Ruhsat iki ayrı çifte sahip: yalnızca karşılaştırılan çiftin kendi uyuşmazlığına bakılır
+				if a == FIELD_REG_TYPE or b == FIELD_REG_TYPE:
+					bad = c.reg_type != c.vehicle_type
+				else:
+					bad = c.reg_plate != c.permit_plate
+			return {"comparable": true, "reason": reason if bad else ""}
 	return {"comparable": false, "reason": ""}
 
 
@@ -58,6 +73,10 @@ static func _violates(c: VehicleCase, reason: String, today: String) -> bool:
 			return c.declared_cargo in GameData.BANNED_CARGO
 		VehicleCase.REASON_HIDDEN:
 			return c.hidden_item != ""
+		VehicleCase.REASON_SEAL:
+			return c.bill_seal != c.seal_number
+		VehicleCase.REASON_REGISTRATION:
+			return c.reg_plate != c.permit_plate or c.reg_type != c.vehicle_type
 	return false
 
 
@@ -73,7 +92,7 @@ static func check(c: VehicleCase, today: String = GameData.GAME_DATE, rules: Arr
 			mismatch = not (c.actual_plate == c.permit_plate and c.permit_plate == c.bill_plate)
 		if mismatch:
 			found.append(VehicleCase.REASON_PLATE)
-	for reason in [VehicleCase.REASON_WEIGHT, VehicleCase.REASON_EXPIRED, VehicleCase.REASON_BANNED, VehicleCase.REASON_HIDDEN]:
+	for reason in [VehicleCase.REASON_WEIGHT, VehicleCase.REASON_EXPIRED, VehicleCase.REASON_BANNED, VehicleCase.REASON_HIDDEN, VehicleCase.REASON_SEAL, VehicleCase.REASON_REGISTRATION]:
 		if reason in rules and _violates(c, reason, today):
 			found.append(reason)
 	return found

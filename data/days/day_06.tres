@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DayRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/logic/day_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+day_number = 6
+rules = Array[String](["plate_mismatch", "expired_permit", "banned_cargo", "weight_tolerance", "hidden_contraband", "seal_mismatch"])
+new_rule = "seal_mismatch"
+bulletin_title = "Gümrük Bülteni - 6. Gün"
+bulletin_text = "Yeni kural: Konşimentodaki mühür numarası, konteynerin üstündeki mühür etiketiyle aynı olmalıdır. Farklıysa araç geçemez."

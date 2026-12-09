@@ -22,9 +22,9 @@ var finish_cause: String = ""
 
 ## Yeni gün başlatır. seed_value < 0 ise rastgele. cases_override verilirse onları kullanır (test için).
 ## p_rules: aktif kural listesi (varsayılan tüm kurallar; MVP için GameData.MVP_RULES).
-func start(seed_value: int = -1, cases_override: Array[VehicleCase] = [], p_rules: Array[String] = VehicleCase.ALL_REASONS) -> void:
+func start(seed_value: int = -1, cases_override: Array[VehicleCase] = [], p_rules: Array[String] = VehicleCase.ALL_REASONS, p_today: String = GameData.GAME_DATE) -> void:
 	rules = p_rules
-	today = GameData.GAME_DATE
+	today = p_today
 	if cases_override.is_empty():
 		cases = CaseGenerator.new(seed_value, today, rules).generate_day(GameData.VEHICLES_PER_DAY)
 	else:

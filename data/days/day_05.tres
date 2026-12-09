@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DayRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/logic/day_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+day_number = 5
+rules = Array[String](["plate_mismatch", "expired_permit", "banned_cargo", "weight_tolerance", "hidden_contraband"])
+new_rule = "hidden_contraband"
+bulletin_title = "Gümrük Bülteni - 5. Gün"
+bulletin_text = "Yeni kural: X-Ray cihazı devrede. Taramada beyan dışı yasak eşya çıkan araç, konşimento temiz görünse de geçemez."

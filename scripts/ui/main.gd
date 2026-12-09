@@ -39,6 +39,8 @@ var scene_root: Control
 var vehicle: Control
 var work_area: WorkArea
 var day: DayState
+var career := CareerState.new()
+var _day_report: Dictionary = {}  # end_day sonucu (gün sonu özeti için)
 var _tween: Tween
 var _leaving := false  # karar sonrası araç çıkış animasyonunda
 
@@ -46,7 +48,7 @@ var _leaving := false  # karar sonrası araç çıkış animasyonunda
 func _ready() -> void:
 	_build_scene()
 	_build_work_area()
-	day = DayState.new()
+	career.new_game()
 	_start_day()
 
 
@@ -61,8 +63,18 @@ func _process(delta: float) -> void:
 		_show_summary()
 
 
+## Özet ekranındaki ana buton: oyun bitti/tamamlandıysa yeni oyun, değilse sonraki gün.
+func _on_continue_requested() -> void:
+	if career.game_over or career.completed:
+		career.new_game()
+	else:
+		career.next_day()
+	_start_day()
+
+
 func _start_day() -> void:
-	day.start(-1, [], GameData.MVP_RULES)
+	day = career.start_day()
+	_day_report = {}
 	work_area.hide_summary()
 	work_area.set_message("")
 	_leaving = false
@@ -124,7 +136,10 @@ func _show_summary() -> void:
 	_kill_tween()
 	work_area.clear_cards()
 	work_area.update_info(day)
+	if _day_report.is_empty():
+		_day_report = career.end_day(day)
 	work_area.show_summary(day)
+	work_area.set_career_summary(_day_report)
 
 
 func _kill_tween() -> void:
@@ -208,7 +223,7 @@ func _build_work_area() -> void:
 	work_area.position = Vector2(0, GROUND_Y + ROAD_LINE_HEIGHT / 2.0)
 	work_area.size = Vector2(SCREEN.x, SCREEN.y - work_area.position.y)
 	work_area.decision_made.connect(_on_decision)
-	work_area.restart_requested.connect(_start_day)
+	work_area.restart_requested.connect(_on_continue_requested)
 	add_child(work_area)
 
 

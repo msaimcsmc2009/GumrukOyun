@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DayRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/logic/day_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+day_number = 1
+rules = Array[String](["plate_mismatch"])
+new_rule = "plate_mismatch"
+bulletin_title = "Gümrük Bülteni - 1. Gün"
+bulletin_text = "Bugünden itibaren görevdesiniz. Giriş İzni ile Konşimento üzerindeki plakalar aynı olmalıdır; uyuşmayan araçları geçirmeyin."

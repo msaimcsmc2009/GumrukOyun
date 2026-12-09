@@ -26,6 +26,7 @@ var hint_label: Label
 var inspect: InspectOverlay
 var summary_overlay: Panel
 var summary_label: Label
+var restart_button: Button
 var mistakes_label: Label
 
 var _stamps_enabled := false
@@ -233,6 +234,31 @@ func show_summary(day: DayState) -> void:
 	summary_overlay.visible = true
 
 
+## Kariyer bilgisini özetin altına ekler ve butonu duruma göre adlandırır (Faz 3b'de genişletilecek).
+## report: CareerState.end_day() sonucu.
+func set_career_summary(report: Dictionary) -> void:
+	var t := summary_label.text
+	t += "
+Gün %d  |  Gün kazancı: %d ₺, gider: -%d ₺
+Toplam para: %d ₺" % [
+		report["day_number"], report["earned"], report["expense"], report["money"]]
+	if report["negative_days"] > 0:
+		t += "  (eksi bakiye: %d/%d gün)" % [report["negative_days"], GameData.BANKRUPT_DAYS]
+	if report["game_over"]:
+		t += "
+
+OYUN BİTTİ: iflas ettin."
+		restart_button.text = "Yeni oyun"
+	elif report["completed"]:
+		t += "
+
+OYUN TAMAMLANDI! %d günü bitirdin." % GameData.LAST_DAY
+		restart_button.text = "Yeni oyun"
+	else:
+		restart_button.text = "Sonraki gün"
+	summary_label.text = t
+
+
 func hide_summary() -> void:
 	summary_overlay.visible = false
 
@@ -298,6 +324,7 @@ func _build_summary() -> void:
 	summary_overlay.add_child(mistakes_label)
 
 	var restart := Button.new()
+	restart_button = restart
 	restart.name = "RestartButton"
 	restart.text = "Yeniden başla"
 	restart.focus_mode = Control.FOCUS_NONE

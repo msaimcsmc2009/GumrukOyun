@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DayRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/logic/day_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+day_number = 2
+rules = Array[String](["plate_mismatch", "expired_permit"])
+new_rule = "expired_permit"
+bulletin_title = "Gümrük Bülteni - 2. Gün"
+bulletin_text = "Yeni kural: Giriş İzninin geçerlilik tarihi bugünün tarihinden önceyse izin süresi dolmuştur. Süresi dolmuş izinle gelen araçlar geçemez."

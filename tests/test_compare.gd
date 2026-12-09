@@ -71,6 +71,8 @@ func test_symmetry() -> void:
 	c.declared_weight = 2000
 	c.hidden_item = "Silah"
 	for pair in R.PAIRS:
+		if not (pair[2] in VehicleCase.ALL_REASONS):
+			continue  # Faz 3 çiftleri CAREER_REASONS ile test_career.gd içinde
 		var ab := R.compare(c, pair[0], pair[1])
 		var ba := R.compare(c, pair[1], pair[0])
 		assert_eq(ab["comparable"], ba["comparable"])
@@ -117,6 +119,8 @@ func test_consistent_with_check_on_generated_days() -> void:
 		for c in CaseGenerator.new(seed_value).generate_day(8):
 			var found := R.check(c)
 			for pair in R.PAIRS:
+				if not (pair[2] in VehicleCase.ALL_REASONS):
+					continue
 				var r := R.compare(c, pair[0], pair[1])
 				assert_true(r["comparable"])
 				assert_eq(r["reason"] != "", pair[2] in found, "seed %d çift %s" % [seed_value, pair[2]])
@@ -125,6 +129,8 @@ func test_consistent_with_check_on_generated_days() -> void:
 			for reason in found:
 				var hit := false
 				for pair in R.PAIRS:
+					if not (pair[2] in VehicleCase.ALL_REASONS):
+						continue
 					if pair[2] == reason and R.compare(c, pair[0], pair[1])["reason"] == reason:
 						hit = true
 				assert_true(hit, "check nedeni compare'de çıkmalı: %s" % reason)
