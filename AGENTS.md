@@ -15,14 +15,19 @@ ekranlar, görsel referanslar) burada. Oyunla ilgili bir iş yapmadan önce bu d
 
 ## Teknoloji
 
-- **Motor:** Godot 4.7.2 (`C:\Users\bilgiislem.stajyer\Desktop\Godot_v4.7.2-stable_win64.exe\`)
+- **Motor:** Godot 4.7.2
+  - Staj bilgisayarı: `C:\Users\bilgiislem.stajyer\Desktop\Godot_v4.7.2-stable_win64.exe\`
+  - Ev bilgisayarı: `C:\Users\hp\Godot\`
 - **Godot MCP:** [Beckett Lite](https://github.com/beckettlab/beckett-godot-mcp) v1.17.0 (`addons/beckett/`).
   Editör açıkken `http://127.0.0.1:8770/mcp` üzerinde çalışır; Claude Code `.mcp.json` ile bağlanır
   (`/mcp` → **beckett**). `.mcp.json` ve `.beckett/` token içerir, git'e gitmez. Editör kapalıyken MCP bağlanmaz.
 
 ## Komutlar
 
-`GODOT` = `C:\Users\bilgiislem.stajyer\Desktop\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe`.
+`GODOT` = hangi bilgisayardaysan oradaki konsol sürümü:
+- Staj: `C:\Users\bilgiislem.stajyer\Desktop\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe`
+- Ev: `C:\Users\hp\Godot\Godot_v4.7.2-stable_win64_console.exe`
+
 Komut satırından çalıştırırken `BECKETT_ENABLE=0` ver (açık editördeki Beckett ile port çakışmasın).
 
 - Çalıştırma: `GODOT --path .`
@@ -88,3 +93,5 @@ kullanıcıyla iletişimi ve `backlog.md` / `backloglog.md` takibini yürütür.
 
 - Yanıtlar ve açıklamalar Türkçe olmalı.
 - `CLAUDE.md` ↔ `AGENTS.md` senkron tutulmalı (yukarıdaki kurala bak).
+- **Git:** Depo `https://github.com/msaimcsmc2009/GumrukOyun` (dal `main`). Proje iki bilgisayarda (ev + staj)
+  çalışılır: oturum başında `git pull`, yapılan değişiklikler anlamlı parçalar halinde commit'lenip GitHub'a push edilir.
