@@ -17,7 +17,7 @@ const MVP_RULES: Array[String] = [VehicleCase.REASON_PLATE]
 
 ## Kariyer (Faz 3): gün sayısı, günlük gider, iflas eşiği
 const LAST_DAY := 7
-const DAILY_EXPENSE := 30  # her gün sonunda düşülen gider (₺)
+const DAILY_EXPENSE := 40  # her gün sonunda düşülen gider (₺)
 const BANKRUPT_DAYS := 2  # üst üste bu kadar gün sonu parası < 0 ise oyun biter
 
 ## Araç türleri: ad, yük ağırlık aralığı (kg), placeholder rengi

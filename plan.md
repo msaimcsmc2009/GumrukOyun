@@ -116,7 +116,7 @@ Amaç: mevcut mantıkla tek günlük oynanabilir döngü, yeni ekran yerleşimin
 - **Uygulama kararları (orkestratör, 2026-12-09; MVP kararıyla 1. gün yalnız plaka):**
   1. gün plaka · 2. + izin tarihi · 3. + yasaklı yük · 4. + ağırlık (tartı sahnede) · 5. + X-Ray ·
   6. + konteyner mühür no (konşimento ↔ araç üstündeki mühür etiketi) · 7. + araç ruhsatı (ruhsat plaka ↔ izin,
-  ruhsat araç türü ↔ sahnedeki araç). 7. gün bitince "Oyun tamamlandı" ekranı. Günlük gider 30 ₺, günde 8 araç.
+  ruhsat araç türü ↔ sahnedeki araç). 7. gün bitince "Oyun tamamlandı" ekranı. Günde 8 araç. Günlük gider **40 ₺** (test-ajani gözlemi: 30 ₺ ile oynayarak iflas imkânsızdı; 40 ₺ ile 4/8 doğru = −10 ₺, iki kötü gün iflas).
 - **Dosyalar:** yeni `scripts/logic/day_rules.gd` (Resource: aktif kurallar), `data/days/day_01.tres`…;
   `CaseGenerator` ve `RuleChecker` aktif kurallara göre filtrelenir; `DayState` → çoklu gün için
   `CareerState` (para, gün no). İlgili skill'ler: `resource-pattern`, `save-load`, `state-machine`.

@@ -111,13 +111,13 @@ func test_career_money_carries_with_expense() -> void:
 	c.new_game()
 	var r := c.end_day(_day_with_money(c, 80))
 	assert_eq(r["earned"], 80)
-	assert_eq(r["expense"], 30)
-	assert_eq(r["money"], 50)
+	assert_eq(r["expense"], GameData.DAILY_EXPENSE)
+	assert_eq(r["money"], 80 - GameData.DAILY_EXPENSE)
 	assert_eq(r["day_number"], 1)
 	c.next_day()
 	assert_eq(c.day_number, 2)
 	r = c.end_day(_day_with_money(c, 80))
-	assert_eq(r["money"], 100)
+	assert_eq(r["money"], 2 * (80 - GameData.DAILY_EXPENSE))
 
 
 func test_career_two_negative_days_game_over() -> void:
@@ -180,7 +180,7 @@ func test_full_career_perfect_play() -> void:
 	assert_true(c.completed)
 	assert_false(c.game_over)
 	assert_true(last["completed"])
-	assert_eq(c.money, 7 * 80 - 7 * 30)
+	assert_eq(c.money, 7 * 80 - 7 * GameData.DAILY_EXPENSE)
 	assert_eq(c.day_number, 7, "tamamlanınca gün ilerlemez")
 
 

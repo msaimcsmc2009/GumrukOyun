@@ -44,7 +44,9 @@ Komut satırından çalıştırırken `BECKETT_ENABLE=0` ver (açık editördeki
 - `addons/beckett/` — Godot MCP eklentisi (üçüncü taraf kod, elle düzenlenmez)
 - `scenes/main.tscn` — ana sahne (UI `scripts/ui/main.gd` içinde koddan kurulur)
 - `scripts/data/` — sabit veriler (`GameData`), `scripts/logic/` — sahneden bağımsız oyun mantığı
-  (`VehicleCase`, `RuleChecker`, `CaseGenerator`, `DayState`), `scripts/ui/` — arayüz
+  (`VehicleCase`, `RuleChecker`, `CaseGenerator`, `DayState`, `DayRules`, `CareerState`), `scripts/ui/` — arayüz
+  (`main`, `WorkArea`, `DocumentCard`, `InspectOverlay`)
+- `data/days/day_01..07.tres` — günlük kural ilerlemesi ve Gümrük Bülteni metinleri (`DayRules` Resource)
 - `tests/` — headless testler
 - `.claude/skills/` — üçüncü taraf Godot skill'leri (kaynak/lisans: `.claude/skills/THIRD_PARTY.md`)
 - `notes.md` — oyun tasarım notları

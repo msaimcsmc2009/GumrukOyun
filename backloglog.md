@@ -11,6 +11,24 @@ Kayıt şablonu:
 - **Notlar:** (varsa) önemli kararlar
 -->
 
+## 2026-12-09 — Faz 2 + Faz 3: İNCELE modu, uyarı sistemi, 7 günlük kariyer
+- **Özet:** Kullanıcı hedefiyle ("Faz 3 sonuna kadar subagent'larla komuta et, izin isteme") orkestratör yönetti.
+  - Faz 2 (`0f6a1bf`): `RuleChecker.compare` (alan çifti), İNCELE modu (Space; kırmızı çizgi + Tutarsızlık;
+    GEÇME yalnız işaretli tutarsızlıkla), uyarı sistemi (günde 2 ücretsiz, sonra −5 ₺).
+  - Faz 3a (`a37a844`): `DayRules` + `data/days/day_01..07.tres` (1 plaka, 2 izin tarihi, 3 yasaklı yük,
+    4 ağırlık, 5 X-Ray, 6 mühür, 7 ruhsat), `CareerState` (para taşınır, gider, iflas, oyun tamamlandı),
+    mühür/ruhsat veri ve kuralları (eski rng dizisi korunarak).
+  - Faz 3b (`6ca2fee`): Gümrük Bülteni, aktif kurallara göre kartlar (İzin, Konşimento, Kurallar, Ruhsat, X-Ray/TARA),
+    türe göre araç silueti, tartı, mühür etiketi, gün sonu kariyer özeti, iflas / Oyun tamamlandı ekranları.
+  - test-ajani bağımsız doğrulama: 16 test, gerçek hata yok. Gözlemi üzerine günlük gider 30 → 40 ₺ (30 ile
+    oynayarak iflas imkânsızdı).
+  - 130/130 test. UI üzerinden programatik 7 günlük kariyer tamamlanıyor.
+- **Değişen dosyalar:** `scripts/logic/*` (yeni `day_rules.gd`, `career_state.gd`), `scripts/ui/*` (yeni
+  `inspect_overlay.gd`), `data/days/`, `tests/` (yeni `test_compare`, `test_warnings`, `test_day_rules`,
+  `test_career`, `test_ui_flow`, `test_verification`), `plan.md`, `CLAUDE.md`/`AGENTS.md`
+- **Notlar:** Temiz araca GEÇME arayüzden yapılamaz (işaret gerektiği için). Yanlış karar pratikte yalnız ihlalli
+  aracı geçirmek. Kayıt/yükleme, ses, sprite'lar Faz 4. Kullanıcı henüz kendisi oynamadı.
+
 ## 2026-12-09 — Faz 1: çekirdek döngü İşlem Alanı'na bağlandı (yalnız plaka MVP'si)
 - **Özet:** Kullanıcı kararıyla MVP yalnız plaka kontrolüne indirildi: Giriş İzni ↔ Konşimento plakası
   (araç üstünde plaka yok). Aktif kural mekanizması eklendi (`GameData.MVP_RULES`; `RuleChecker`,
