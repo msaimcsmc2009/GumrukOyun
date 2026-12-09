@@ -5,6 +5,8 @@ extends SceneTree
 
 
 func _initialize() -> void:
+	# Bir kare bekle: UI testleri sahneyi ağaca ekler, _ready çağrıları ancak ağaç hazır olunca çalışır
+	await process_frame
 	var files: Array[String] = []
 	var dir := DirAccess.open("res://tests")
 	if dir == null:

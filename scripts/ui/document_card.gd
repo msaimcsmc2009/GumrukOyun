@@ -38,26 +38,50 @@ func _init() -> void:
 	box.add_child(_rows_box)
 
 
+## Kart içi kenar boşluğu (kalabalık yerleşimlerde küçültülür).
+func set_margin(px: int) -> void:
+	(get_theme_stylebox("panel") as StyleBoxFlat).set_content_margin_all(px)
+
+
 ## title: belge başlığı. rows: [[etiket, değer], ...] ya da [[etiket, değer, alan_kimliği], ...].
 ## Alan kimliği verilen satırın değeri İNCELE modunda tıklanabilir hedef olur (get_field_controls).
-func setup(title: String, rows: Array) -> void:
+## Değer "" ise yalnız etiket gösterilir (bilgi satırı).
+## opts: "inline" (etiket ve değer yan yana), "value_size", "caption_size", "title_size".
+func setup(title: String, rows: Array, opts: Dictionary = {}) -> void:
 	clear()
 	_title_label.text = title
+	var inline: bool = opts.get("inline", false)
+	var value_size: int = opts.get("value_size", 38)
+	var caption_size: int = opts.get("caption_size", 22)
+	_title_label.add_theme_font_size_override("font_size", opts.get("title_size", 34))
 	for row in rows:
 		var caption := Label.new()
 		caption.text = row[0]
-		caption.add_theme_font_size_override("font_size", 22)
+		caption.add_theme_font_size_override("font_size", caption_size)
 		caption.add_theme_color_override("font_color", COLOR_CAPTION)
-		_rows_box.add_child(caption)
-		var value := Label.new()
-		value.name = "Value"
-		value.text = row[1]
-		value.add_theme_font_size_override("font_size", 38)
-		value.add_theme_color_override("font_color", COLOR_INK)
-		value.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		value.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_rows_box.add_child(value)
-		if row.size() > 2 and String(row[2]) != "":
+		var has_value := String(row[1]) != ""
+		var value: Label = null
+		if has_value:
+			value = Label.new()
+			value.name = "Value"
+			value.text = row[1]
+			value.add_theme_font_size_override("font_size", value_size)
+			value.add_theme_color_override("font_color", COLOR_INK)
+			value.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			value.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if inline and has_value:
+			var line := HBoxContainer.new()
+			line.add_theme_constant_override("separation", 10)
+			caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			line.add_child(caption)
+			line.add_child(value)
+			_rows_box.add_child(line)
+		else:
+			_rows_box.add_child(caption)
+			if has_value:
+				_rows_box.add_child(value)
+		if has_value and row.size() > 2 and String(row[2]) != "":
 			_field_controls[row[2]] = value
 
 
@@ -76,3 +100,7 @@ func clear() -> void:
 
 func set_title(title: String) -> void:
 	_title_label.text = title
+
+
+func get_title() -> String:
+	return _title_label.text

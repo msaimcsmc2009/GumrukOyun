@@ -7,6 +7,8 @@ var money: int = 0
 var consecutive_negative_days: int = 0
 var game_over: bool = false
 var completed: bool = false
+var total_correct: int = 0  # tüm günlerin toplam doğru kararı
+var total_wrong: int = 0
 
 
 func new_game() -> void:
@@ -15,6 +17,8 @@ func new_game() -> void:
 	consecutive_negative_days = 0
 	game_over = false
 	completed = false
+	total_correct = 0
+	total_wrong = 0
 
 
 ## O günün tarihi: GAME_DATE + (gün - 1).
@@ -44,6 +48,8 @@ func start_day(seed_value: int = -1) -> DayState:
 func end_day(day: DayState) -> Dictionary:
 	var ended_day := day_number
 	var earned := day.money
+	total_correct += day.correct_count
+	total_wrong += day.wrong_count
 	money += earned - GameData.DAILY_EXPENSE
 	if money < 0:
 		consecutive_negative_days += 1
@@ -56,6 +62,7 @@ func end_day(day: DayState) -> Dictionary:
 	return {
 		"day_number": ended_day, "earned": earned, "expense": GameData.DAILY_EXPENSE, "money": money,
 		"negative_days": consecutive_negative_days, "game_over": game_over, "completed": completed,
+		"total_correct": total_correct, "total_wrong": total_wrong,
 	}
 
 

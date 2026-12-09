@@ -30,6 +30,12 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+## Hedefler hareket edebilir (araç) ya da yerleşim sonradan oturabilir: işaret varken her karede yeniden çiz.
+func _process(_delta: float) -> void:
+	if inspect_on or not _flags.is_empty() or _selected != "":
+		queue_redraw()
+
+
 ## Bir Control'ü tıklanabilir alan hedefi olarak kaydeder. persistent=true: araç değişince silinmez (sahne alanları).
 func register_target(field: String, ctrl: Control, persistent: bool = false) -> void:
 	var already: bool = _targets.has(field) and _targets[field]["ctrl"] == ctrl
@@ -37,6 +43,19 @@ func register_target(field: String, ctrl: Control, persistent: bool = false) -> 
 	if not already:
 		ctrl.gui_input.connect(_on_target_input.bind(field))
 	_apply_filter(field)
+	queue_redraw()
+
+
+## Tek bir hedefi siler (kural o gün aktif değilse sahne hedefi kaldırılır).
+func unregister_target(field: String) -> void:
+	if _targets.has(field):
+		var ctrl = _targets[field]["ctrl"]
+		if is_instance_valid(ctrl):
+			(ctrl as Control).mouse_filter = _targets[field]["old_filter"]
+			var cb := _on_target_input.bind(field)
+			if (ctrl as Control).gui_input.is_connected(cb):
+				(ctrl as Control).gui_input.disconnect(cb)
+		_targets.erase(field)
 	queue_redraw()
 
 

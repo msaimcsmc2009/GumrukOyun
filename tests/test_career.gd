@@ -200,3 +200,24 @@ func test_pairs_consistent_with_check_career_rules() -> void:
 				assert_true(hit.has(reason), "check nedeni compare'de çıkmalı: %s" % reason)
 			for reason in hit:
 				assert_true(reason in found)
+
+
+func test_career_totals_accumulate() -> void:
+	var c := CareerState.new()
+	c.new_game()
+	var d := c.start_day(1)
+	d.correct_count = 6
+	d.wrong_count = 2
+	var r := c.end_day(d)
+	assert_eq(r["total_correct"], 6)
+	assert_eq(r["total_wrong"], 2)
+	c.next_day()
+	d = c.start_day(2)
+	d.correct_count = 5
+	d.wrong_count = 3
+	r = c.end_day(d)
+	assert_eq(r["total_correct"], 11)
+	assert_eq(r["total_wrong"], 5)
+	c.new_game()
+	assert_eq(c.total_correct, 0)
+	assert_eq(c.total_wrong, 0)
