@@ -2,6 +2,64 @@ class_name RuleChecker
 extends RefCounted
 ## Kuralları bir vakaya uygular. Generator'dan bağımsızdır: yalnızca vakadaki gerçek ve belge değerlerine bakar.
 
+## Alan kimlikleri (İNCELE modunda karşılaştırılabilen alanlar). Faz 3'te yeni alanlar (bill.seal, scene.seal,
+## reg.plate, reg.type, scene.vehicle) buraya eklenir ve PAIRS tablosuna bağlanır.
+const FIELD_PERMIT_PLATE := "permit.plate"
+const FIELD_BILL_PLATE := "bill.plate"
+const FIELD_PERMIT_EXPIRY := "permit.expiry"
+const FIELD_RULES_DATE := "rules.date"
+const FIELD_BILL_CARGO := "bill.cargo"
+const FIELD_RULES_BANNED := "rules.banned"
+const FIELD_BILL_WEIGHT := "bill.weight"
+const FIELD_SCENE_SCALE := "scene.scale"
+const FIELD_XRAY_CONTENT := "xray.content"
+
+## Anlamlı alan çiftleri: [alan_a, alan_b, ilgili neden]. Sıra önemsizdir.
+const PAIRS := [
+	[FIELD_PERMIT_PLATE, FIELD_BILL_PLATE, VehicleCase.REASON_PLATE],
+	[FIELD_PERMIT_EXPIRY, FIELD_RULES_DATE, VehicleCase.REASON_EXPIRED],
+	[FIELD_BILL_CARGO, FIELD_RULES_BANNED, VehicleCase.REASON_BANNED],
+	[FIELD_BILL_WEIGHT, FIELD_SCENE_SCALE, VehicleCase.REASON_WEIGHT],
+	[FIELD_XRAY_CONTENT, FIELD_BILL_CARGO, VehicleCase.REASON_HIDDEN],
+]
+
+
+## İki alanı karşılaştırır (sıra önemsiz). Dönüş: {"comparable": bool, "reason": String}.
+## comparable=false: çift anlamsız ya da ilgili kural aktif değil. reason "" ise tutarlı.
+## check() ile tutarlıdır: check()'in bulduğu her neden, ilgili çiftin compare()'inde de çıkar
+## (tek istisna: tam-kural setinde yalnızca araç plakasının farklı olduğu durum; araç plakası alanı Faz 3'te).
+static func compare(c: VehicleCase, a: String, b: String, rules: Array = VehicleCase.ALL_REASONS, today: String = GameData.GAME_DATE) -> Dictionary:
+	for pair in PAIRS:
+		if (a == pair[0] and b == pair[1]) or (a == pair[1] and b == pair[0]):
+			var reason: String = pair[2]
+			if not (reason in rules):
+				return {"comparable": false, "reason": ""}
+			return {"comparable": true, "reason": reason if _violates(c, reason, today) else ""}
+	return {"comparable": false, "reason": ""}
+
+
+## Bu alan herhangi bir anlamlı çiftte yer alıyor mu?
+static func is_known_field(field: String) -> bool:
+	for pair in PAIRS:
+		if field == pair[0] or field == pair[1]:
+			return true
+	return false
+
+
+static func _violates(c: VehicleCase, reason: String, today: String) -> bool:
+	match reason:
+		VehicleCase.REASON_PLATE:
+			return c.permit_plate != c.bill_plate
+		VehicleCase.REASON_WEIGHT:
+			return float(absi(c.actual_weight - c.declared_weight)) > float(c.declared_weight) * GameData.WEIGHT_TOLERANCE
+		VehicleCase.REASON_EXPIRED:
+			return c.permit_expiry < today  # ISO tarihler sözlük sırasıyla karşılaştırılabilir
+		VehicleCase.REASON_BANNED:
+			return c.declared_cargo in GameData.BANNED_CARGO
+		VehicleCase.REASON_HIDDEN:
+			return c.hidden_item != ""
+	return false
+
 
 ## Vakadaki ihlallerin neden kodlarını döndürür (boşsa araç temizdir).
 ## rules: aktif kurallar (VehicleCase.REASON_* kodları). Varsayılan: tüm kurallar (eski tam davranış).
@@ -15,15 +73,9 @@ static func check(c: VehicleCase, today: String = GameData.GAME_DATE, rules: Arr
 			mismatch = not (c.actual_plate == c.permit_plate and c.permit_plate == c.bill_plate)
 		if mismatch:
 			found.append(VehicleCase.REASON_PLATE)
-	if VehicleCase.REASON_WEIGHT in rules \
-			and float(absi(c.actual_weight - c.declared_weight)) > float(c.declared_weight) * GameData.WEIGHT_TOLERANCE:
-		found.append(VehicleCase.REASON_WEIGHT)
-	if VehicleCase.REASON_EXPIRED in rules and c.permit_expiry < today:  # ISO tarihler sözlük sırasıyla karşılaştırılabilir
-		found.append(VehicleCase.REASON_EXPIRED)
-	if VehicleCase.REASON_BANNED in rules and c.declared_cargo in GameData.BANNED_CARGO:
-		found.append(VehicleCase.REASON_BANNED)
-	if VehicleCase.REASON_HIDDEN in rules and c.hidden_item != "":
-		found.append(VehicleCase.REASON_HIDDEN)
+	for reason in [VehicleCase.REASON_WEIGHT, VehicleCase.REASON_EXPIRED, VehicleCase.REASON_BANNED, VehicleCase.REASON_HIDDEN]:
+		if reason in rules and _violates(c, reason, today):
+			found.append(reason)
 	return found
 
 

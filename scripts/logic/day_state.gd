@@ -13,7 +13,9 @@ var minutes: float = GameData.DAY_START_MINUTES
 var money: int = 0
 var correct_count: int = 0
 var wrong_count: int = 0
-var mistakes: Array[Dictionary] = []  # {plate, vehicle_type, decision_pass, expected_pass, reasons, text}
+var warning_count: int = 0  # yanlış karar = uyarı (ilk FREE_WARNINGS_PER_DAY cezasız)
+var penalty_total: int = 0  # kesilen toplam ceza (₺)
+var mistakes: Array[Dictionary] = []  # {plate, vehicle_type, decision_pass, expected_pass, reasons, marked_reason, penalty, reason_text, text}
 var finished: bool = false
 var finish_cause: String = ""
 
@@ -32,6 +34,8 @@ func start(seed_value: int = -1, cases_override: Array[VehicleCase] = [], p_rule
 	money = 0
 	correct_count = 0
 	wrong_count = 0
+	warning_count = 0
+	penalty_total = 0
 	mistakes = []
 	finished = false
 	finish_cause = ""
@@ -75,33 +79,54 @@ func date_string() -> String:
 	return GameData.format_date(today)
 
 
-## Karar verir (true = GEÇ). Dönüş: {correct, expected_pass, reasons, message, finished}
-func submit_decision(pass_it: bool) -> Dictionary:
+## Karar verir (true = GEÇ). marked_reason: GEÇME'de İNCELE ile işaretlenen neden ("" = yok).
+## Yanlış karar = uyarı: günde ilk FREE_WARNINGS_PER_DAY uyarı cezasız, sonrası -WARNING_PENALTY ₺.
+## Dönüş: {correct, expected_pass, reasons, message, finished, warning, warning_number, penalty, marked_reason}
+func submit_decision(pass_it: bool, marked_reason: String = "") -> Dictionary:
 	var c := current_case()
 	if c == null:
-		return {"correct": false, "expected_pass": false, "reasons": [], "message": "", "finished": true}
+		return {
+			"correct": false, "expected_pass": false, "reasons": [], "message": "", "finished": true,
+			"warning": false, "warning_number": 0, "penalty": 0, "marked_reason": marked_reason,
+		}
 	var verdict := RuleChecker.evaluate(c, today, rules)
 	var expected: bool = verdict["pass"]
 	var reasons: Array = verdict["reasons"]
 	var is_correct := pass_it == expected
 	var message := ""
+	var penalty := 0
+	var warning_number := 0
 	if is_correct:
 		correct_count += 1
 		money += GameData.REWARD_CORRECT
 		message = "Doğru!"
 	else:
 		wrong_count += 1
-		money -= GameData.PENALTY_WRONG
+		warning_count += 1
+		warning_number = warning_count
+		var reason_text := ""
 		if expected:
-			message = "Hata: Araç temizdi, geçmesi gerekiyordu"
+			reason_text = "Araç temizdi, geçmesi gerekiyordu"
+			if marked_reason != "":
+				reason_text += " (işaretlediğin \"%s\" aslında ihlal değildi)" % VehicleCase.reason_text(marked_reason)
 		else:
-			message = "Hata: %s" % RuleChecker.reasons_to_text(reasons)
+			reason_text = "Araç geçmemeliydi: %s" % RuleChecker.reasons_to_text(reasons)
+		if warning_number > GameData.FREE_WARNINGS_PER_DAY:
+			penalty = GameData.WARNING_PENALTY
+			money -= penalty
+			penalty_total += penalty
+			message = "UYARI: %s (−%d ₺)" % [reason_text, penalty]
+		else:
+			message = "UYARI: %s (%d/%d ücretsiz uyarı)" % [reason_text, warning_number, GameData.FREE_WARNINGS_PER_DAY]
 		mistakes.append({
 			"plate": c.permit_plate,  # oyuncunun gördüğü plaka (Giriş İzni); araç plakası MVP'de gösterilmez
 			"vehicle_type": c.vehicle_type,
 			"decision_pass": pass_it,
 			"expected_pass": expected,
 			"reasons": reasons,
+			"marked_reason": marked_reason,
+			"penalty": penalty,
+			"reason_text": reason_text,
 			"text": message,
 		})
 	index += 1
@@ -110,6 +135,8 @@ func submit_decision(pass_it: bool) -> Dictionary:
 	return {
 		"correct": is_correct, "expected_pass": expected, "reasons": reasons,
 		"message": message, "finished": finished,
+		"warning": not is_correct, "warning_number": warning_number, "penalty": penalty,
+		"marked_reason": marked_reason,
 	}
 
 

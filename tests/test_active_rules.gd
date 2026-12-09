@@ -94,6 +94,6 @@ func test_full_day_with_mvp_rules() -> void:
 	assert_eq(d.finish_cause, DayState.CAUSE_ALL_DONE)
 	assert_eq(d.correct_count, 6)
 	assert_eq(d.wrong_count, 2)
-	assert_eq(d.money, 6 * GameData.REWARD_CORRECT - 2 * GameData.PENALTY_WRONG)
+	assert_eq(d.money, 6 * GameData.REWARD_CORRECT)  # 2 uyarı da ücretsiz
 	assert_eq(d.mistakes.size(), 2)
 	assert_eq(d.current_case(), null)

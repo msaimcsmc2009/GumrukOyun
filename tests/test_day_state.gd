@@ -68,7 +68,7 @@ func test_wrong_decision_penalty_and_mistake_record() -> void:
 	var d := _start([false, true, true])
 	var r := d.submit_decision(true)  # kaçak eşyalı araç geçirildi
 	assert_false(r["correct"])
-	assert_eq(d.money, -5)
+	assert_eq(d.money, 0)  # ilk uyarı ücretsiz
 	assert_eq(d.wrong_count, 1)
 	assert_eq(d.mistakes.size(), 1)
 	assert_eq(d.mistakes[0]["plate"], "34 ABC 123")
@@ -83,18 +83,18 @@ func test_wrong_reject_of_clean_vehicle() -> void:
 	var r := d.submit_decision(false)
 	assert_false(r["correct"])
 	assert_true(r["expected_pass"])
-	assert_eq(d.money, -5)
+	assert_eq(d.money, 0)  # ilk uyarı ücretsiz
 	assert_eq(d.mistakes.size(), 1)
 	assert_eq(d.mistakes[0]["expected_pass"], true)
 
 
-func test_money_can_go_negative_and_mixed() -> void:
+func test_money_mixed_with_free_warnings() -> void:
 	var d := _start([true, false, true, false])
-	d.submit_decision(false)  # yanlış -5
+	d.submit_decision(false)  # yanlış: 1. uyarı, ücretsiz
 	d.submit_decision(false)  # doğru +10
-	d.submit_decision(false)  # yanlış -5
-	d.submit_decision(true)   # yanlış -5
-	assert_eq(d.money, -5)
+	d.submit_decision(false)  # yanlış: 2. uyarı, ücretsiz
+	d.submit_decision(true)   # yanlış: 3. uyarı, -5
+	assert_eq(d.money, 5)
 	assert_eq(d.correct_count, 1)
 	assert_eq(d.wrong_count, 3)
 	assert_eq(d.mistakes.size(), 3)
@@ -192,7 +192,7 @@ func test_cases_override_deterministic() -> void:
 	for i in 3:
 		assert_eq(d1.submit_decision(true)["correct"], d2.submit_decision(true)["correct"])
 	assert_eq(d1.money, d2.money)
-	assert_eq(d1.money, 10 - 5 + 10)
+	assert_eq(d1.money, 10 + 10)  # tek yanlış = ücretsiz uyarı
 	assert_true(d1.is_finished())
 
 

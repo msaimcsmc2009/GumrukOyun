@@ -91,16 +91,16 @@ func _on_vehicle_arrived() -> void:
 	var c := day.current_case()
 	if c == null or day.is_finished():
 		return
-	work_area.show_case(c)
+	work_area.show_case(c, day.rules, day.today)
 	work_area.set_stamps_enabled(true)
 
 
-func _on_decision(pass_it: bool) -> void:
+func _on_decision(pass_it: bool, marked_reason: String) -> void:
 	if _leaving or day.is_finished():
 		return
 	work_area.set_stamps_enabled(false)
-	var res := day.submit_decision(pass_it)
-	work_area.set_message(res["message"])
+	var res := day.submit_decision(pass_it, marked_reason)
+	work_area.show_result(res)
 	work_area.clear_cards()
 	work_area.update_info(day)
 	_leaving = true

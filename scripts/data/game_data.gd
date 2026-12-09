@@ -9,6 +9,8 @@ const DAY_START_MINUTES := 480  # 08:00
 const DAY_END_MINUTES := 1020  # 17:00
 const REWARD_CORRECT := 10
 const PENALTY_WRONG := 5
+const FREE_WARNINGS_PER_DAY := 2  # günde ilk 2 yanlış karar cezasız uyarıdır
+const WARNING_PENALTY := 5  # 3. ve sonraki uyarıların cezası (₺)
 
 ## MVP'de aktif kurallar: yalnızca plaka (izin ↔ konşimento). Diğerleri kodda durur, kapalı (Faz 3'te açılır).
 const MVP_RULES: Array[String] = [VehicleCase.REASON_PLATE]

@@ -113,6 +113,10 @@ Amaç: mevcut mantıkla tek günlük oynanabilir döngü, yeni ekran yerleşimin
   5. gün: + konteyner mühür numarası (konşimento ↔ araç)
   6. gün: + araç ruhsatı (araç türü/plaka)
 - `CaseGenerator` yalnızca o gün aktif kurallardan tutarsızlık üretir.
+- **Uygulama kararları (orkestratör, 2026-12-09; MVP kararıyla 1. gün yalnız plaka):**
+  1. gün plaka · 2. + izin tarihi · 3. + yasaklı yük · 4. + ağırlık (tartı sahnede) · 5. + X-Ray ·
+  6. + konteyner mühür no (konşimento ↔ araç üstündeki mühür etiketi) · 7. + araç ruhsatı (ruhsat plaka ↔ izin,
+  ruhsat araç türü ↔ sahnedeki araç). 7. gün bitince "Oyun tamamlandı" ekranı. Günlük gider 30 ₺, günde 8 araç.
 - **Dosyalar:** yeni `scripts/logic/day_rules.gd` (Resource: aktif kurallar), `data/days/day_01.tres`…;
   `CaseGenerator` ve `RuleChecker` aktif kurallara göre filtrelenir; `DayState` → çoklu gün için
   `CareerState` (para, gün no). İlgili skill'ler: `resource-pattern`, `save-load`, `state-machine`.

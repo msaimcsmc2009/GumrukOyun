@@ -10,6 +10,7 @@ const COLOR_HEADER := Color(0.25, 0.32, 0.45)
 
 var _title_label: Label
 var _rows_box: VBoxContainer
+var _field_controls: Dictionary = {}
 
 
 func _init() -> void:
@@ -37,7 +38,8 @@ func _init() -> void:
 	box.add_child(_rows_box)
 
 
-## title: belge başlığı. rows: [[etiket, değer], ...]
+## title: belge başlığı. rows: [[etiket, değer], ...] ya da [[etiket, değer, alan_kimliği], ...].
+## Alan kimliği verilen satırın değeri İNCELE modunda tıklanabilir hedef olur (get_field_controls).
 func setup(title: String, rows: Array) -> void:
 	clear()
 	_title_label.text = title
@@ -52,11 +54,21 @@ func setup(title: String, rows: Array) -> void:
 		value.text = row[1]
 		value.add_theme_font_size_override("font_size", 38)
 		value.add_theme_color_override("font_color", COLOR_INK)
+		value.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		value.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_rows_box.add_child(value)
+		if row.size() > 2 and String(row[2]) != "":
+			_field_controls[row[2]] = value
+
+
+## Alan kimliği -> değer Label'ı (yalnızca alan kimliği bağlanmış satırlar).
+func get_field_controls() -> Dictionary:
+	return _field_controls
 
 
 ## Kartı boşaltır (başlık kalır).
 func clear() -> void:
+	_field_controls = {}
 	for ch in _rows_box.get_children():
 		_rows_box.remove_child(ch)
 		ch.queue_free()
