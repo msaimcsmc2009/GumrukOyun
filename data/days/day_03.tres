@@ -13,3 +13,5 @@ bulletin_text = "Yeni kural: Silah, uyuşturucu, kaçak sigara ve tehlikeli atı
 Kaşe: Araba Giriş İzni'ne, Kamyon ve Tır Konşimento'ya."
 stamp_by_type = true
 stamp_slip = false
+seal_required = true
+seal_series = "GM-63"

@@ -3,6 +3,8 @@ extends RefCounted
 ## Oyunun sabit verileri: araç türleri, yük türleri, yasaklı listeler, isimler, plaka/tarih yardımcıları.
 
 const GAME_DATE := "2026-06-15"  # Oyun içi "bugün" (YYYY-MM-DD)
+## PLOMBA ANAHTARI: false yapınca oyun plombasız (yalnız kaşeli) akışa döner. Testler geçici değiştirir (static var).
+static var SEAL_FEATURE := true
 const WEIGHT_TOLERANCE := 0.05  # Ağırlık toleransı (%5)
 const PIXEL_SCALE := 4  # sprite çözünürlüğü: mantıksal piksel -> ekran pikseli (1920x1080 üstünde)
 const VEHICLES_PER_DAY := 8

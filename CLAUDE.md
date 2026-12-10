@@ -48,8 +48,9 @@ Komut satırından çalıştırırken `BECKETT_ENABLE=0` ver (açık editördeki
 - `addons/beckett/` — Godot MCP eklentisi (üçüncü taraf kod, elle düzenlenmez)
 - `scenes/main.tscn` — ana sahne (UI `scripts/ui/main.gd` içinde koddan kurulur)
 - `scripts/data/` — sabit veriler (`GameData`), `scripts/logic/` — sahneden bağımsız oyun mantığı
-  (`VehicleCase`, `RuleChecker`, `CaseGenerator`, `DayState`, `DayRules`, `CareerState`, `StampRules` = hangi belgeye kaşe), `scripts/ui/` — arayüz
-  (`main`, `DeviceStrip`, `WorkArea`, `DocumentDesk`, `DocumentCard`, `StampTool` = masadaki sürüklenen kaşe, `InspectOverlay`, `YardView`, `Art`)
+  (`VehicleCase`, `RuleChecker`, `CaseGenerator`, `DayState`, `DayRules`, `CareerState`, `StampRules` = hangi belgeye kaşe,
+  `SealRules` = plomba/mühür kuralı; tek anahtar `GameData.SEAL_FEATURE`), `scripts/ui/` — arayüz
+  (`main`, `DeviceStrip`, `WorkArea`, `DocumentDesk`, `DocumentCard`, `StampTool` = masadaki sürüklenen kaşe, `SealBox` / `SealTag` = mühür kutusu ve plomba, `InspectOverlay`, `YardView`, `Art`)
 - `data/days/day_01..07.tres` — günlük kural ilerlemesi ve Gümrük Bülteni metinleri (`DayRules` Resource)
 - `assets/` — `generated/` (üreticiden PNG), `fonts/` (Pixelify Sans başlık/etiket, VT323 değer/sayı, OFL), `third_party/` (hazır paketler,
   kendi lisansıyla), `palette.png`, `LICENSES.md` (kaynak + lisans). `scripts/ui/art.gd` (`Art`) asset yoksa placeholder'a düşer

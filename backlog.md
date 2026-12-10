@@ -15,6 +15,15 @@ Kayıt şablonu:
 - **Notlar:** Kararlar, dikkat edilmesi gerekenler, açık sorular
 -->
 
+## Plomba (gümrük mührü) — deneme, geri alınabilir
+- **Başlangıç:** 2026-12-10
+- **Amaç:** `notes.md` → "Plomba / Gümrük Mührü". Kullanıcı görüp karar verecek; tek anahtarla kapatılabilir olmalı.
+- **Yapılanlar:** Uygulandı ve ayrı commit olarak push edildi (221/221 test). Gün 1-7 serileri GM-47, GM-18, GM-63, GM-35, GM-82, GM-29, GM-56.
+- **Kalanlar:** KULLANICI KARARI BEKLENİYOR (kalsın mı, hangi günden başlasın). Vazgeçerse
+  `scripts/data/game_data.gd` → `static var SEAL_FEATURE := false` ya da plomba commit'ini revert et. Kalırsa başlangıç
+  günü için `data/days/day_0N.tres` → `seal_required`.
+- **İlgili dosyalar:** `scripts/ui/{work_area,main}.gd`, `scripts/logic/`, `scripts/data/game_data.gd`, `data/days/*.tres`
+
 ## Oyun adı ve piksel logo (beklemede)
 - **Başlangıç:** 2026-12-10
 - **Amaç:** Oyuna İngilizce bir ad bulmak, sonra ada uygun piksel logo yapmak. Kullanıcı "şimdilik bırakalım" dedi.

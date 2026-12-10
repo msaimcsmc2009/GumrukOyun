@@ -109,6 +109,9 @@ func test_pass_stamp_on_required_docs_completes_decision() -> void:
 	assert_eq(wa.required_docs(), ["bill"] as Array[String])
 	wa.desk.open_all()
 	assert_true(wa.stamp_card(wa.bill_card, true))
+	if GameData.SEAL_FEATURE:
+		assert_false(main._leaving, "kamyon GEÇ: plomba bekleniyor")
+		assert_true(wa.attach_seal(wa.seal_series()))
 	assert_true(main._leaving, "gereken belge kaşelendi: karar tamamlandı")
 	assert_eq(main.day.correct_count, 1)
 	assert_eq(main.day.wrong_count, 0)
@@ -150,6 +153,8 @@ func test_both_docs_needed_on_slip_days() -> void:
 	assert_false(main._leaving, "Tartı Fişi kaşelenmeden karar tamamlanmaz")
 	assert_true(wa.is_decision_locked())
 	assert_true(wa.stamp_card(wa.slip_card, true))
+	assert_false(main._leaving, "Tır GEÇ: plomba bekleniyor")
+	assert_true(wa.attach_seal(wa.seal_series()))
 	assert_true(main._leaving)
 	assert_eq(main.day.correct_count, 1)
 	_free_main(main)
@@ -244,6 +249,8 @@ func test_wrong_document_stamp_is_procedure_error() -> void:
 	assert_true(wa.is_decision_locked(), "yanlış belgedeki kaşe de kararı belirler")
 	# gerekenleri kaşelemeye devam edince karar tamamlanır
 	assert_true(wa.stamp_card(wa.bill_card, true))
+	assert_true(wa.is_awaiting_seal(), "kamyon GEÇ: plomba bekleniyor")
+	assert_true(wa.attach_seal(wa.seal_series()))
 	assert_true(main._leaving)
 	assert_eq(main.day.correct_count, 1)
 	assert_eq(main.day.warning_count, 1)

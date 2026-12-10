@@ -13,3 +13,5 @@ bulletin_text = "Yeni kural: X-Ray cihazı devrede. Taramada beyan dışı yasak
 Kaşe: Araba Giriş İzni'ne, Kamyon ve Tır Konşimento'ya; ayrıca Tartı Fişi."
 stamp_by_type = true
 stamp_slip = true
+seal_required = true
+seal_series = "GM-82"

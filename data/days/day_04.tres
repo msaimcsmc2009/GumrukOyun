@@ -13,3 +13,5 @@ bulletin_text = "Yeni kural: Tartıdaki gerçek ağırlık, konşimentoda beyan 
 Tartı Fişi de artık kaşelenir (Giriş İzni ya da Konşimento ile birlikte). Gerekmeyen belgeye kaşe basmak usul hatasıdır."
 stamp_by_type = true
 stamp_slip = true
+seal_required = true
+seal_series = "GM-35"
