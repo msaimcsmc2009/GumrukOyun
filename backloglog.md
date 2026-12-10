@@ -11,6 +11,20 @@ Kayıt şablonu:
 - **Notlar:** (varsa) önemli kararlar
 -->
 
+## 2026-12-10 — Kulübe içinden görünüm: 2×2 ekran yerleşimi + Tartı Fişi
+- **Özet:** Kullanıcının çizimine göre ekran yeniden kuruldu: sol üst pencere (araç soldan gelir, tartı platformunda
+  durur; GEÇ → sağa çıkar, GEÇME → sola döner, kırpan çerçeve), sağ üst kulübe iç duvarı (raf, saat, pano; göstergeler
+  duvardaki panoda), sol alt belge tepsisi (belgeler kayarak gelir, kapalı), sağ alt İşlem Alanı (belgeler fareyle
+  sürüklenip açılır, üst üste biner, tıklanan öne gelir, tepsiye geri sürüklenebilir; GEÇ/GEÇME/İNCELE/TARA sağ kenarda).
+  Tartı göstergesi kaldırıldı; ağırlık kuralı açık günlerde "Tartı Fişi" belgesi (plaka, ağırlık, tarih, saat) gelir,
+  Konşimento ağırlığıyla İNCELE ile bağlanır. `kodlama-ajani` yaptı, orkestratör kontrol etti. 137/137 test.
+- **Değişen dosyalar:** yeni `scripts/ui/{booth_wall,document_desk}.gd`; `scripts/ui/{main,work_area,document_card,
+  inspect_overlay}.gd`, `scripts/logic/rule_checker.gd` (yalnız `FIELD_SLIP_WEIGHT` takma adı), `tests/test_ui_flow.gd`,
+  `tests/test_verification.gd`, `notes.md`, `CLAUDE.md`/`AGENTS.md`
+- **Notlar:** Sürükleme testlerde programatik doğrulandı, gerçek fareyle henüz denenmedi. İstisna: mühür etiketi ve araç
+  gövdesi pencerede İNCELE hedefi olarak kaldı (Gün 6-7 kuralları için). X-Ray kartı TARA'dan sonra tepsiye gelir.
+  Bülten/gün sonu/oyun sonu panelleri yalnız alt satırı kaplar.
+
 ## 2026-12-09 — Faz 2 + Faz 3: İNCELE modu, uyarı sistemi, 7 günlük kariyer
 - **Özet:** Kullanıcı hedefiyle ("Faz 3 sonuna kadar subagent'larla komuta et, izin isteme") orkestratör yönetti.
   - Faz 2 (`0f6a1bf`): `RuleChecker.compare` (alan çifti), İNCELE modu (Space; kırmızı çizgi + Tutarsızlık;

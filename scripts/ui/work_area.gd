@@ -1,37 +1,47 @@
 class_name WorkArea
 extends Panel
-## İşlem Alanı: belge kartları (Giriş İzni, Konşimento + o günün kurallarına göre Kurallar, Ruhsat, X-Ray),
-## sağ sütunda GEÇ / GEÇME / İNCELE / TARA butonları, bildirimler, bilgi satırı, Gümrük Bülteni, gün sonu özeti
-## ve oyun sonu ekranı. Yerleşim sabittir (sürükleme yok). Oyun mantığını bilmez: karar sinyal olarak yukarı
-## gider. İnceleme durumu InspectOverlay'dedir (alan hedefleri, işaretler, çizgi).
+## Alt satır: sol altta **belge tepsisi**, sağ altta **İşlem Alanı**. Araç durunca belgeler (Giriş İzni, Konşimento +
+## o günün kurallarına göre Kurallar, Ruhsat, Tartı Fişi, X-Ray) tepsiye kayarak gelir; oyuncu belgeleri fareyle
+## sürükleyip İşlem Alanı'nda açar (DocumentDesk). İNCELE yalnızca İşlem Alanı'ndaki (açık) belgelerin alanlarıyla
+## çalışır. GEÇ / GEÇME / İNCELE / TARA düğmeleri İşlem Alanı'nın sağ kenarındadır. Bildirimler, Gümrük Bülteni,
+## gün sonu özeti ve oyun sonu ekranı da burada. Oyun mantığını bilmez: karar sinyal olarak yukarı gider.
+## İnceleme durumu InspectOverlay'dedir (alan hedefleri, işaretler, çizgi).
 ##
-## Yerleşim (1920 x ~476): sol/orta kartlar (HBoxContainer, aktif kart sayısına göre genişlik/yazı boyutu),
-## sağda 260 px'lik düğme sütunu, altta İNCELE sonuç satırı + bildirim şeridi.
+## Yerleşim (1920 x 620, WorkArea yerel koordinatı): tepsi x 0..672, İşlem Alanı x 672..1920
+## (belge bölgesi 690..1660, düğme sütunu 1676..1904, altta İNCELE sonuç satırı + bildirim şeridi).
 
 signal decision_made(pass_it: bool, marked_reason: String)
 signal restart_requested
 signal shift_started  # Gümrük Bülteni'ndeki "Mesaiye başla"
 
 const COLOR_BG := Color(0.20, 0.22, 0.24)
+const COLOR_TRAY := Color(0.24, 0.18, 0.14)
+const COLOR_DESK := Color(0.16, 0.26, 0.22)
 const COLOR_PASS := Color(0.20, 0.55, 0.28)
 const COLOR_REJECT := Color(0.70, 0.20, 0.18)
 const COLOR_INSPECT := Color(0.25, 0.42, 0.62)
 const COLOR_SCAN := Color(0.40, 0.32, 0.60)
 const HINT_REJECT := "GEÇME için önce İNCELE ile bir tutarsızlık işaretle"
-const BUTTON_X := 1640.0
-const BUTTON_W := 260.0
+const TRAY_WIDTH := 672.0
+const BUTTON_X := 1676.0
+const BUTTON_W := 228.0
+const DOC_OPTS := {"inline": true, "value_size": 30, "caption_size": 20, "title_size": 26}
+const RULES_OPTS := {"inline": false, "value_size": 22, "caption_size": 20, "title_size": 26}
 
 var permit_card: DocumentCard
 var bill_card: DocumentCard
 var rules_card: DocumentCard
 var reg_card: DocumentCard
+var slip_card: DocumentCard   # Tartı Fişi: tartının ölçtüğü ağırlık (ağırlık kuralı olan günlerde)
 var xray_card: DocumentCard
-var cards_box: HBoxContainer
+var desk: DocumentDesk
+var tray_panel: Panel
+var desk_panel: Panel
+var tray_hint: Label
 var pass_button: Button
 var reject_button: Button
 var inspect_button: Button
 var scan_button: Button
-var info_label: Label
 var message_panel: Panel
 var message_label: Label
 var inspect_label: Label
@@ -57,8 +67,6 @@ var _rules: Array = []
 var _day_number := 1
 var _scan_done := false
 var _case: VehicleCase
-var _opts: Dictionary = {}        # permit / bill / reg / xray kartı satır seçenekleri
-var _rules_opts: Dictionary = {}  # Kurallar kartı (etiket üstte, değer altta)
 
 
 func _init() -> void:
@@ -67,52 +75,44 @@ func _init() -> void:
 	sb.bg_color = COLOR_BG
 	add_theme_stylebox_override("panel", sb)
 
-	info_label = _label("", 30, Color(0.9, 0.9, 0.9), Vector2(40, 8), Vector2(1840, 44))
-	info_label.name = "InfoLine"
+	# Sol alt: belge tepsisi; sağ alt: İşlem Alanı
+	tray_panel = _zone_panel("TrayPanel", Vector2(6, 6), Vector2(TRAY_WIDTH - 12, 608), COLOR_TRAY)
+	_label_on(tray_panel, "TrayTitle", "BELGE TEPSİSİ", 26, Color(0.85, 0.75, 0.60), Vector2(18, 10))
+	tray_hint = _label_on(tray_panel, "TrayHint", "Dosyalar gelecek", 30, Color(0.85, 0.75, 0.60, 0.45), Vector2(0, 280))
+	tray_hint.size = Vector2(TRAY_WIDTH - 12, 40)
+	tray_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	desk_panel = _zone_panel("DeskPanel", Vector2(TRAY_WIDTH, 6), Vector2(1920 - TRAY_WIDTH - 6, 608), COLOR_DESK)
+	_label_on(desk_panel, "DeskTitle", "İŞLEM ALANI", 26, Color(0.65, 0.85, 0.75), Vector2(18, 10))
 
-	cards_box = HBoxContainer.new()
-	cards_box.name = "Cards"
-	cards_box.position = Vector2(60, 60)
-	cards_box.size = Vector2(1560, 316)
-	add_child(cards_box)
-	permit_card = _card("PermitCard", "GİRİŞ İZNİ")
-	bill_card = _card("BillCard", "KONŞİMENTO")
-	rules_card = _card("RulesCard", "KURALLAR")
-	reg_card = _card("RegCard", "RUHSAT")
-	xray_card = _card("XrayCard", "X-RAY")
-	rules_card.visible = false
-	reg_card.visible = false
-	xray_card.visible = false
-
-	pass_button = _action_button("GEÇ", COLOR_PASS, Vector2(BUTTON_X, 52), Vector2(BUTTON_W, 90), 48)
+	pass_button = _action_button("GEÇ", COLOR_PASS, Vector2(BUTTON_X, 44), Vector2(BUTTON_W, 100), 46)
 	pass_button.name = "PassButton"
 	pass_button.pressed.connect(_on_stamp.bind(true))
-	reject_button = _action_button("GEÇME", COLOR_REJECT, Vector2(BUTTON_X, 150), Vector2(BUTTON_W, 90), 48)
+	reject_button = _action_button("GEÇME", COLOR_REJECT, Vector2(BUTTON_X, 154), Vector2(BUTTON_W, 100), 46)
 	reject_button.name = "RejectButton"
 	reject_button.pressed.connect(_on_stamp.bind(false))
 
 	inspect_button = _inspect_button()
-	inspect_button.position = Vector2(BUTTON_X, 248)
-	inspect_button.size = Vector2(BUTTON_W, 56)
+	inspect_button.position = Vector2(BUTTON_X, 264)
+	inspect_button.size = Vector2(BUTTON_W, 60)
 	add_child(inspect_button)
 
-	scan_button = _action_button("TARA", COLOR_SCAN, Vector2(BUTTON_X, 312), Vector2(BUTTON_W, 56), 30)
+	scan_button = _action_button("TARA", COLOR_SCAN, Vector2(BUTTON_X, 334), Vector2(BUTTON_W, 56), 28)
 	scan_button.name = "ScanButton"
 	scan_button.visible = false
 	scan_button.pressed.connect(scan)
 
-	inspect_label = _label("", 28, Color(0.85, 0.9, 1.0), Vector2(60, 374), Vector2(960, 40))
+	hint_label = _label("", 20, Color(1.0, 0.85, 0.4), Vector2(BUTTON_X, 400), Vector2(BUTTON_W, 110))
+	hint_label.name = "HintLabel"
+	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+	inspect_label = _label("", 24, Color(0.85, 0.9, 1.0), Vector2(690, 522), Vector2(980, 34))
 	inspect_label.name = "InspectLabel"
 	inspect_label.clip_text = true
 
-	hint_label = _label("", 22, Color(1.0, 0.85, 0.4), Vector2(1030, 378), Vector2(870, 34))
-	hint_label.name = "HintLabel"
-	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-
 	message_panel = Panel.new()
 	message_panel.name = "MessagePanel"
-	message_panel.position = Vector2(40, 418)
-	message_panel.size = Vector2(1840, 48)
+	message_panel.position = Vector2(690, 562)
+	message_panel.size = Vector2(1214, 48)
 	message_panel.visible = false
 	add_child(message_panel)
 	message_label = Label.new()
@@ -123,6 +123,19 @@ func _init() -> void:
 	message_label.add_theme_font_size_override("font_size", 28)
 	message_label.clip_text = true
 	message_panel.add_child(message_label)
+
+	# Belgeler: tepsi <-> İşlem Alanı sürükle-bırak katmanı (düğmelerin ve panellerin üstünde)
+	desk = DocumentDesk.new()
+	desk.size = Vector2(1920, 620)
+	add_child(desk)
+	permit_card = _card("PermitCard", "GİRİŞ İZNİ")
+	bill_card = _card("BillCard", "KONŞİMENTO")
+	rules_card = _card("RulesCard", "KURALLAR", 540.0)
+	reg_card = _card("RegCard", "RUHSAT")
+	slip_card = _card("SlipCard", "TARTI FİŞİ")
+	xray_card = _card("XrayCard", "X-RAY")
+	desk.card_opened.connect(_on_card_opened)
+	desk.card_closed.connect(_on_card_closed)
 
 	inspect = InspectOverlay.new()
 	inspect.result_changed.connect(_on_inspect_result)
@@ -152,57 +165,18 @@ func _has_info_card() -> bool:
 	return _has_rule(VehicleCase.REASON_EXPIRED) or _has_rule(VehicleCase.REASON_BANNED) or _has_rule(VehicleCase.REASON_WEIGHT)
 
 
-## Günün kurallarına göre hangi kartların/düğmelerin görüneceğini ve kart boyutlarını ayarlar.
+## Günün kurallarına göre hangi düğmelerin görüneceğini ayarlar. Belgeler araç durunca (show_case) gelir.
 ## Gün başında (araç gelmeden) çağrılır.
 func configure_day(rules: Array, day_number: int) -> void:
 	_rules = rules
 	_day_number = day_number
-	var n := 2
-	if _has_info_card():
-		n += 1
-	if _has_rule(VehicleCase.REASON_REGISTRATION):
-		n += 1
-	if _has_rule(VehicleCase.REASON_HIDDEN):
-		n += 1
-	rules_card.visible = _has_info_card()
-	reg_card.visible = _has_rule(VehicleCase.REASON_REGISTRATION)
 	scan_button.visible = _has_rule(VehicleCase.REASON_HIDDEN)
-	xray_card.visible = false
-	var cards: Array[DocumentCard] = [permit_card, bill_card, rules_card, reg_card, xray_card]
-	if n <= 2:
-		# 1. gün: MVP yerleşimi (iri yazı, iki geniş kart)
-		_opts = {}
-		_rules_opts = {}
-		cards_box.position = Vector2(60, 60)
-		cards_box.add_theme_constant_override("separation", 60)
-		for card in cards:
-			card.custom_minimum_size = Vector2(520, 280)
-			card.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-			card.set_margin(18)
-	else:
-		var value_size := 34 if n == 3 else (30 if n == 4 else 28)
-		var caption_size := 20 if n < 5 else 18
-		var title_size := 28 if n < 5 else 26
-		_opts = {"inline": true, "value_size": value_size, "caption_size": caption_size, "title_size": title_size}
-		_rules_opts = {"inline": false, "value_size": 22, "caption_size": caption_size, "title_size": title_size}
-		cards_box.position = Vector2(40, 52)
-		cards_box.add_theme_constant_override("separation", 10)
-		var ratios := {permit_card: 1.0, bill_card: 1.0, rules_card: 1.35, reg_card: 0.85, xray_card: 0.95}
-		for card in cards:
-			card.custom_minimum_size = Vector2(0, 0)
-			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-			card.size_flags_stretch_ratio = ratios[card]
-			card.set_margin(12)
-	cards_box.size = Vector2(1560 if n <= 2 else 1580, 316)
-	for card in cards:
-		card.setup(card.get_title(), [], _opts)
 	_refresh_stamps()
 
 
-## Araç durunca belgeleri doldurur; alan değerleri İNCELE hedefi olarak kaydedilir.
-func show_case(c: VehicleCase, rules: Array = VehicleCase.ALL_REASONS, today: String = GameData.GAME_DATE) -> void:
+## Araç durunca belgeleri hazırlar ve tepsiye getirir. Belgeler tepsiden İşlem Alanı'na sürüklenince alan
+## değerleri İNCELE hedefi olarak kaydedilir. time_text: Tartı Fişi'ne basılan saat.
+func show_case(c: VehicleCase, rules: Array = VehicleCase.ALL_REASONS, today: String = GameData.GAME_DATE, time_text: String = "") -> void:
 	_case = c
 	if _rules != rules:
 		configure_day(rules, _day_number)
@@ -210,13 +184,16 @@ func show_case(c: VehicleCase, rules: Array = VehicleCase.ALL_REASONS, today: St
 	inspect.rules = rules
 	inspect.today = today
 	_scan_done = false
+	var present: Array = []
+
 	var permit_rows := [
 		["Sürücü:", c.driver_name],
 		["Plaka:", c.permit_plate, RuleChecker.FIELD_PERMIT_PLATE],
 	]
 	if _has_rule(VehicleCase.REASON_EXPIRED):
 		permit_rows.append(["Son geçerlilik:", GameData.format_date(c.permit_expiry), RuleChecker.FIELD_PERMIT_EXPIRY])
-	permit_card.setup("GİRİŞ İZNİ", permit_rows, _opts)
+	permit_card.setup("GİRİŞ İZNİ", permit_rows, DOC_OPTS)
+	present.append(permit_card)
 
 	var bill_rows := [["Plaka:", c.bill_plate, RuleChecker.FIELD_BILL_PLATE]]
 	if _has_rule(VehicleCase.REASON_BANNED):
@@ -225,7 +202,8 @@ func show_case(c: VehicleCase, rules: Array = VehicleCase.ALL_REASONS, today: St
 		bill_rows.append(["Ağırlık:", GameData.format_kg(c.declared_weight), RuleChecker.FIELD_BILL_WEIGHT])
 	if _has_rule(VehicleCase.REASON_SEAL):
 		bill_rows.append(["Mühür:", c.bill_seal, RuleChecker.FIELD_BILL_SEAL])
-	bill_card.setup("KONŞİMENTO", bill_rows, _opts)
+	bill_card.setup("KONŞİMENTO", bill_rows, DOC_OPTS)
+	present.append(bill_card)
 
 	if _has_info_card():
 		var rule_rows := []
@@ -235,37 +213,47 @@ func show_case(c: VehicleCase, rules: Array = VehicleCase.ALL_REASONS, today: St
 			rule_rows.append(["Yasaklı yükler:", _banned_text(), RuleChecker.FIELD_RULES_BANNED])
 		if _has_rule(VehicleCase.REASON_WEIGHT):
 			rule_rows.append(["Ağırlık toleransı: %%%d" % roundi(GameData.WEIGHT_TOLERANCE * 100.0), ""])
-		rules_card.setup("KURALLAR", rule_rows, _rules_opts)
+		rules_card.setup("KURALLAR", rule_rows, RULES_OPTS)
+		present.append(rules_card)
 
 	if _has_rule(VehicleCase.REASON_REGISTRATION):
 		reg_card.setup("RUHSAT", [
 			["Plaka:", c.reg_plate, RuleChecker.FIELD_REG_PLATE],
 			["Araç türü:", c.reg_type, RuleChecker.FIELD_REG_TYPE],
-		], _opts)
+		], DOC_OPTS)
+		present.append(reg_card)
 
-	# X-Ray kartı TARA'ya basılana kadar gizli; içeriği şimdiden hazırlanır
+	# Tartı Fişi: tartının ölçtüğü gerçek ağırlık (Konşimento'daki beyan ağırlığıyla karşılaştırılır)
+	if _has_rule(VehicleCase.REASON_WEIGHT):
+		var slip_rows := [
+			["Plaka:", c.actual_plate],
+			["Ağırlık:", GameData.format_kg(c.actual_weight), RuleChecker.FIELD_SLIP_WEIGHT],
+			["Tarih:", GameData.format_date(today)],
+		]
+		if time_text != "":
+			slip_rows.append(["Saat:", time_text])
+		slip_card.setup("TARTI FİŞİ", slip_rows, DOC_OPTS)
+		present.append(slip_card)
+
+	# X-Ray kartı TARA'ya basılana kadar gelmez; içeriği şimdiden hazırlanır
 	if _has_rule(VehicleCase.REASON_HIDDEN):
 		xray_card.setup("X-RAY", [
 			["Gerçek yük:", c.actual_cargo],
 			["Beyan dışı eşya:", c.hidden_item if c.hidden_item != "" else "Yok", RuleChecker.FIELD_XRAY_CONTENT],
-		], _opts)
-		xray_card.visible = false
+		], DOC_OPTS)
 
-	for card in [permit_card, bill_card, rules_card, reg_card]:
-		var fields: Dictionary = card.get_field_controls()
-		for field in fields:
-			inspect.register_target(field, fields[field])
+	desk.present(present)
+	_update_tray_hint()
 
 
-## X-Ray taraması: kartı açar ve içeriğini İNCELE hedefi yapar. Araç başına bir kez; araç değişince kart kapanır.
+## X-Ray taraması: kart tepsiye gelir; İşlem Alanı'na açılınca içeriği İNCELE hedefi olur.
+## Araç başına bir kez; araç değişince kart kapanır.
 func scan() -> void:
 	if not _stamps_enabled or _scan_done or not _has_rule(VehicleCase.REASON_HIDDEN) or _case == null:
 		return
 	_scan_done = true
-	xray_card.visible = true
-	var fields: Dictionary = xray_card.get_field_controls()
-	for field in fields:
-		inspect.register_target(field, fields[field])
+	desk.present([xray_card])
+	_update_tray_hint()
 	_refresh_stamps()
 
 
@@ -273,7 +261,12 @@ func is_scanned() -> bool:
 	return _scan_done
 
 
-## Sahne alanları (tartı, mühür etiketi, araç...) İNCELE hedefi olarak buradan kaydedilir (kalıcı).
+## Tepsideki tüm belgeleri İşlem Alanı'nda açar (sürüklemeye eşdeğer kısayol; testler kullanır).
+func open_all_documents() -> void:
+	desk.open_all()
+
+
+## Pencere öğeleri (mühür etiketi, araç...) İNCELE hedefi olarak buradan kaydedilir (kalıcı).
 func register_scene_target(field: String, ctrl: Control) -> void:
 	inspect.register_target(field, ctrl, true)
 
@@ -285,16 +278,35 @@ func unregister_scene_target(field: String) -> void:
 func clear_cards() -> void:
 	_scan_done = false
 	_case = null
-	for card in [permit_card, bill_card, rules_card, reg_card, xray_card]:
+	desk.dismiss_all()
+	for card in desk.cards:
 		card.clear()
-	xray_card.visible = false
 	inspect.unregister_transient()
 	inspect.reset()
 	inspect_button.set_pressed_no_signal(false)
 	_update_inspect_button()
 	inspect_label.text = ""
 	inspect.case_data = null
+	_update_tray_hint()
 	_refresh_stamps()
+
+
+func _update_tray_hint() -> void:
+	tray_hint.visible = desk.present_count() == 0
+
+
+## Belge İşlem Alanı'na açıldı: alanları İNCELE hedefi olur.
+func _on_card_opened(card: DocumentCard) -> void:
+	var fields: Dictionary = card.get_field_controls()
+	for field in fields:
+		inspect.register_target(field, fields[field])
+
+
+## Belge tepsiye döndü: alanları hedef olmaktan çıkar, ona bağlı işaretler silinir.
+func _on_card_closed(card: DocumentCard) -> void:
+	var fields: Dictionary = card.get_field_controls()
+	for field in fields:
+		inspect.drop_field(field)
 
 
 func set_stamps_enabled(enabled: bool) -> void:
@@ -343,12 +355,6 @@ func _on_inspect_result(kind: String, text: String) -> void:
 			inspect_label.add_theme_color_override("font_color", Color(0.55, 0.90, 0.55))
 		_:
 			inspect_label.add_theme_color_override("font_color", Color(0.85, 0.9, 1.0))
-
-
-func update_info(day: DayState) -> void:
-	info_label.text = "Gün %d/%d    Saat %s    Araç %d/%d    Para %d ₺    Hata %d    Uyarı %d/%d" % [
-		_day_number, GameData.LAST_DAY, day.time_string(), day.vehicle_number(), day.total_vehicles(), day.money,
-		day.wrong_count, day.warning_count, GameData.FREE_WARNINGS_PER_DAY]
 
 
 ## Düz mesaj ("" = bildirimi gizle).
@@ -406,7 +412,7 @@ func is_bulletin_visible() -> bool:
 	return bulletin_overlay.visible
 
 
-## Gün sonu özetini İşlem Alanı'nın üstüne açar. report: CareerState.end_day() sonucu.
+## Gün sonu özetini alt satırın üstüne açar. report: CareerState.end_day() sonucu.
 func show_summary(day: DayState, report: Dictionary) -> void:
 	set_stamps_enabled(false)
 	inspect.reset()
@@ -476,12 +482,43 @@ func _on_stamp(pass_it: bool) -> void:
 
 # ---------------------------------------------------------------- Kurulum yardımcıları
 
-func _card(node_name: String, title: String) -> DocumentCard:
+func _card(node_name: String, title: String, width: float = 460.0) -> DocumentCard:
 	var card := DocumentCard.new()
 	card.name = node_name
+	card.open_width = width
 	card.set_title(title)
-	cards_box.add_child(card)
+	card.set_open(false)
+	desk.add_card(card)
 	return card
+
+
+## Tepsi / İşlem Alanı zemin paneli (yalnız görsel; fareyi engellemez).
+func _zone_panel(node_name: String, pos: Vector2, sz: Vector2, color: Color) -> Panel:
+	var p := Panel.new()
+	p.name = node_name
+	p.position = pos
+	p.size = sz
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = color
+	sb.set_border_width_all(3)
+	sb.border_color = color.lightened(0.18)
+	sb.set_corner_radius_all(6)
+	p.add_theme_stylebox_override("panel", sb)
+	add_child(p)
+	return p
+
+
+func _label_on(parent: Control, node_name: String, text: String, font_size: int, color: Color, pos: Vector2) -> Label:
+	var l := Label.new()
+	l.name = node_name
+	l.text = text
+	l.position = pos
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
 
 
 func _inspect_button() -> Button:
@@ -490,7 +527,7 @@ func _inspect_button() -> Button:
 	b.toggle_mode = true
 	b.focus_mode = Control.FOCUS_NONE
 	b.text = "İNCELE [Space]"
-	b.add_theme_font_size_override("font_size", 28)
+	b.add_theme_font_size_override("font_size", 24)
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = COLOR_INSPECT
@@ -509,7 +546,7 @@ func _inspect_button() -> Button:
 	return b
 
 
-## Tam ekran (İşlem Alanı boyunca) koyu panel.
+## Alt satır boyunca (tepsi + İşlem Alanı) koyu panel.
 func _overlay_panel(node_name: String) -> Panel:
 	var p := Panel.new()
 	p.name = node_name
@@ -538,7 +575,7 @@ func _center_box(parent: Panel) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.name = "Box"
 	box.position = Vector2(260, 20)
-	box.size = Vector2(1400, 436)
+	box.size = Vector2(1400, 580)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 16)
 	parent.add_child(box)
@@ -572,12 +609,12 @@ func _build_end() -> void:
 func _build_summary() -> void:
 	summary_overlay = _overlay_panel("SummaryOverlay")
 
-	summary_label = _column_label("SummaryLabel", Vector2(40, 16), Vector2(420, 440), 24)
+	summary_label = _column_label("SummaryLabel", Vector2(40, 16), Vector2(420, 580), 24)
 	summary_overlay.add_child(summary_label)
-	career_label = _column_label("CareerLabel", Vector2(480, 16), Vector2(340, 440), 24)
+	career_label = _column_label("CareerLabel", Vector2(480, 16), Vector2(340, 580), 24)
 	career_label.add_theme_color_override("font_color", Color(0.75, 0.88, 1.0))
 	summary_overlay.add_child(career_label)
-	mistakes_label = _column_label("MistakesLabel", Vector2(850, 16), Vector2(760, 440), 20)
+	mistakes_label = _column_label("MistakesLabel", Vector2(850, 16), Vector2(760, 580), 20)
 	summary_overlay.add_child(mistakes_label)
 
 	restart_button = _big_button("Sonraki gün", 34, Vector2(260, 110))
@@ -621,6 +658,7 @@ func _label(text: String, font_size: int, color: Color, pos: Vector2, sz: Vector
 	l.size = sz
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(l)
 	return l
 
@@ -650,7 +688,7 @@ func _action_button(text: String, color: Color, pos: Vector2, sz: Vector2, font_
 	return b
 
 
-## Yasaklı yük listesi iki satırda (Kurallar kartı yüksekliği için).
+## Yasaklı yük listesi iki satırda (Kurallar belgesi yüksekliği için).
 func _banned_text() -> String:
 	var items := GameData.BANNED_CARGO
 	var half := (items.size() + 1) / 2

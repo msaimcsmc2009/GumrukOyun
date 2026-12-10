@@ -45,7 +45,7 @@ Komut satırından çalıştırırken `BECKETT_ENABLE=0` ver (açık editördeki
 - `scenes/main.tscn` — ana sahne (UI `scripts/ui/main.gd` içinde koddan kurulur)
 - `scripts/data/` — sabit veriler (`GameData`), `scripts/logic/` — sahneden bağımsız oyun mantığı
   (`VehicleCase`, `RuleChecker`, `CaseGenerator`, `DayState`, `DayRules`, `CareerState`), `scripts/ui/` — arayüz
-  (`main`, `WorkArea`, `DocumentCard`, `InspectOverlay`)
+  (`main`, `BoothWall`, `WorkArea`, `DocumentDesk`, `DocumentCard`, `InspectOverlay`)
 - `data/days/day_01..07.tres` — günlük kural ilerlemesi ve Gümrük Bülteni metinleri (`DayRules` Resource)
 - `tests/` — headless testler
 - `.claude/skills/` — üçüncü taraf Godot skill'leri (kaynak/lisans: `.claude/skills/THIRD_PARTY.md`)

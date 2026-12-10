@@ -59,6 +59,23 @@ func unregister_target(field: String) -> void:
 	queue_redraw()
 
 
+## Belge İşlem Alanı'ndan tepsiye dönünce: alanı hedeflerden çıkarır, seçimini ve o alana bağlı işaretleri siler.
+func drop_field(field: String) -> void:
+	unregister_target(field)
+	if _selected == field:
+		_selected = ""
+	var kept: Array[Dictionary] = []
+	for f in _flags:
+		if f["a"] != field and f["b"] != field:
+			kept.append(f)
+	if kept.size() != _flags.size():
+		_flags = kept
+		flags_changed.emit()
+		if _flags.is_empty():
+			result_changed.emit("", "")
+	queue_redraw()
+
+
 func unregister_transient() -> void:
 	for field in _targets.keys():
 		var t: Dictionary = _targets[field]

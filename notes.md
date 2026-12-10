@@ -65,13 +65,28 @@ Amaç: oynanabilir **tek günlük** prototip. Detaylar MVP'den sonra belirlenece
 istenirse değişir.
 
 - **Gün:** 8 araç, gün saati 08:00'den akar (oyun içinde 1 sn = 1 dk), 17:00'de ya da araçlar bitince gün biter.
-- **Ekran yerleşimi (kullanıcının çizimi, 2026-12-04):**
-  - Üst ~%55: **sahne**. Araç soldan gelir ve kulübenin solunda durur. Ortanın biraz solunda direk üstünde
-    **kulübe** var, **oyuncu kulübede** oturur.
-  - Yol çizgisi sahneyi alttan ayırır.
-  - Alt kısım: **İşlem Alanı**. Oyunun işlemleri burada yapılacak; içeriği henüz belirlenmedi, şimdilik boş.
-  - Çizimde olmayan bir şey eklenmez. Önceki prototipteki üst bilgi çubuğu, belge sekmeleri ve GEÇ/GEÇME
-    kaldırıldı; mantık (`scripts/logic/`) duruyor, işlemler belirlenince İşlem Alanı'na bağlanacak.
+- **Ekran yerleşimi (kullanıcının yeni çizimi, 2026-12-10; eski 2026-12-04 çiziminin yerine geçer):**
+  Oyuncu artık kulübenin **içinden** bakar (birinci şahıs). Ekran 2×2 bölme: sol sütun dar (672 px), sağ sütun
+  geniş; üst satır 460 px, alt satır 620 px (1920×1080).
+  - **Sol üst: dış görünüm / pencere.** Kırpan bir çerçeve içinde araç soldan gelir ve **tartı platformunun**
+    üstünde durur (platform her gün çizilir; ağırlık kuralı yoksa yalnız zemin gibi durur, kuralla birlikte "TARTI"
+    yazısı çıkar). **GEÇ: araç sağa gidip pencereden çıkar; GEÇME: araç geldiği yere, sola geri döner.**
+  - **Sağ üst: kulübenin iç duvarı** (kullanıcı kararı). Dekoratif placeholder'lar (raf, dosya kutuları, saat, ilan
+    panosu) + duvardaki bilgi panosu (Gün, Saat, Araç, Para, Hata, Uyarı). `scripts/ui/booth_wall.gd`.
+  - **Sol alt: belge tepsisi** ("Dosyalar gelecek"). Araç durunca o aracın belgeleri tepsiye soldan kayarak gelir;
+    tepside kapalı/küçük (yalnız başlık), sıralı durur.
+  - **Sağ alt: İşlem Alanı.** Oyuncu belgeleri **fareyle sürükleyerek** tepsiden İşlem Alanı'na taşır; orada
+    açık/tam boy görünür, serbestçe yerleşir, üst üste binebilir, tıklanan öne gelir. Geri tepsiye de sürüklenebilir
+    (tepsiye dönen belgenin alanları İNCELE hedefi olmaktan çıkar, o alanlara bağlı işaretler silinir).
+    **İNCELE yalnızca İşlem Alanı'ndaki belgelerin alanlarıyla çalışır** (pencerede araç gövdesi ve mühür etiketi
+    ilgili kurallarda tıklanabilir hedef olarak kalır). GEÇ / GEÇME / İNCELE / TARA düğmeleri İşlem Alanı'nın sağ
+    kenarındadır. Karardan sonra belgeler temizlenir; sıradaki araç gelince yenileri tepsiye gelir.
+    Kod: `scripts/ui/document_desk.gd` (sürükle-bırak, tepsi dizilimi), `document_card.gd` (açık/kapalı belge).
+  - **Tartı = "Tartı Fişi" belgesi (kullanıcı kararı).** Ağırlık kuralı aktif günlerde (4. gün ve sonrası) eski tartı
+    göstergesi yoktur; tartı bir belge üretir: plaka, tartılan (gerçek) ağırlık, tarih, saat. Fiş de tepsiye gelir,
+    İşlem Alanı'na taşınır ve Konşimento'daki beyan ağırlığıyla İNCELE ile bağlanır (tolerans: tam %5 sapma ihlal
+    değil). Ağırlık kuralı kapalı günlerde fiş gelmez. (`RuleChecker.FIELD_SLIP_WEIGHT` = eski `scene.scale` kimliği.)
+  - Çizimde olmayan büyük öğe eklenmez; görseller placeholder, her parça ayrı node.
 - **Tek kontrol: plaka (kullanıcı kararı, 2026-12-09).** MVP'de yalnızca plaka kontrol edilir.
   - **Belgeler (İşlem Alanı'nda kart):** **Giriş İzni** (sürücü adı, plaka) ve **Konşimento** (plaka).
   - Oyuncu iki belgedeki plakayı karşılaştırır: aynıysa **GEÇ**, farklıysa **GEÇME**. Aracın üstünde plaka

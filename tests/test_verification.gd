@@ -20,7 +20,7 @@ func _free_main(main: Control) -> void:
 ## Gün N'yi (tohumlu vakalarla) hazırlar. Kariyer gün numarası zaten doğru olmalı.
 func _seed_day(main: Control, seed_value: int) -> void:
 	main.day = main.career.start_day(seed_value)
-	main.work_area.update_info(main.day)
+	main.wall.update_info(main.day, main.career.day_number)
 
 
 func _start_shift(main: Control) -> void:
@@ -51,6 +51,7 @@ func _decide_correctly(main: Control) -> bool:
 	if reason == VehicleCase.REASON_HIDDEN:
 		assert_false(wa.inspect._targets.has(RuleChecker.FIELD_XRAY_CONTENT), "TARA'dan önce xray hedefi yok")
 		wa.scan()
+	wa.open_all_documents()
 	wa.set_inspect(true)
 	for pair in RuleChecker.PAIRS:
 		if pair[2] == reason:
@@ -149,8 +150,8 @@ func test_summary_money_matches_info_line() -> void:
 	_seed_day(main, 77)
 	_start_shift(main)
 	_play_day(main, rng, 1.0)
-	assert_true(main.work_area.info_label.text.contains("Para %d ₺" % main.day.money), "bilgi satırı gün parası")
-	assert_true(main.work_area.info_label.text.contains("Hata %d" % main.day.wrong_count))
+	assert_true(main.wall.info_label.text.contains("Para %d ₺" % main.day.money), "bilgi satırı gün parası")
+	assert_true(main.wall.info_label.text.contains("Hata %d" % main.day.wrong_count))
 	_free_main(main)
 
 
@@ -207,6 +208,7 @@ func test_every_violation_is_flaggable_with_day_targets() -> void:
 		if VehicleCase.REASON_HIDDEN in main.day.rules:
 			assert_false(main.work_area.inspect._targets.has(RuleChecker.FIELD_XRAY_CONTENT), "gün %d TARA öncesi xray hedefi yok" % n)
 			main.work_area.scan()
+		main.work_area.open_all_documents()
 		var targets: Array = main.work_area.inspect._targets.keys()
 		var rules: Array[String] = main.day.rules
 		for s in range(0, 40):
@@ -246,6 +248,7 @@ func test_registration_vehicle_type_flag_via_real_click_event() -> void:
 		_start_shift(main)
 		_arrive(main)
 		var wa: WorkArea = main.work_area
+		wa.open_all_documents()
 		wa.set_inspect(true)
 		assert_eq(main.vehicle_hit.mouse_filter, Control.MOUSE_FILTER_STOP, "inceleme açıkken araç tıklanabilir")
 		assert_true(main.vehicle_hit.size.x > 0.0 and main.vehicle_hit.size.y > 0.0, "araç hit alanı boyutlu")
@@ -274,9 +277,7 @@ func test_scene_targets_cleaned_on_new_game() -> void:
 	assert_false(RuleChecker.FIELD_SCENE_SCALE in t)
 	assert_eq(main.vehicle_hit.mouse_filter, Control.MOUSE_FILTER_IGNORE, "araç mouse_filter eski haline döndü")
 	assert_eq(main.seal_label.mouse_filter, Control.MOUSE_FILTER_IGNORE)
-	assert_eq(main.scale_sign.mouse_filter, Control.MOUSE_FILTER_IGNORE)
 	assert_false(main.seal_label.visible)
-	assert_false(main.scale_sign.visible)
 	_free_main(main)
 
 
@@ -302,7 +303,7 @@ func test_warning_counter_resets_next_day_and_penalty_from_third() -> void:
 	main.work_area.restart_button.pressed.emit()
 	assert_eq(main.day.warning_count, 0, "yeni günde uyarı sayacı sıfır")
 	assert_eq(main.day.penalty_total, 0)
-	assert_true(main.work_area.info_label.text.contains("Uyarı 0/2"))
+	assert_true(main.wall.info_label.text.contains("Uyarı 0/2"))
 	_start_shift(main)
 	_arrive(main)
 	var first_wrong := false
