@@ -38,6 +38,8 @@ Komut satırından çalıştırırken `BECKETT_ENABLE=0` ver (açık editördeki
 - Ekran görüntüsü: `GODOT --path . --resolution 1920x1080 --write-movie <klasör>/f.png --fixed-fps 10 --quit-after 10`
 - Sprite üretme: `GODOT --headless --path . --script res://tools/sprite_gen/generate.gd` → `assets/generated/*.png`
   (deterministik). Hazır paket sprite'ını palete eşleme: `tools/sprite_gen/remap.gd` (kullanım dosyanın başında).
+- Ses üretme: `GODOT --headless --path . --script res://tools/sfx_gen/generate.gd` → `assets/audio/generated/*.wav`
+  (deterministik; sonra `--import`).
 - Build: _henüz yok_
 
 ## Proje Yapısı
@@ -53,6 +55,8 @@ Komut satırından çalıştırırken `BECKETT_ENABLE=0` ver (açık editördeki
   kendi lisansıyla), `palette.png`, `LICENSES.md` (kaynak + lisans). `scripts/ui/art.gd` (`Art`) asset yoksa placeholder'a düşer
 - `tools/sprite_gen/` — koddan piksel art üretici (`generate.gd`, `palette.gd` Endesga 32, `vehicles.gd`, `env_art.gd`,
   `ui_art.gd`, `remap.gd`)
+- `tools/sfx_gen/generate.gd` — koddan ses efekti sentezi (WAV); `assets/audio/generated/` — çıktılar;
+  `scripts/ui/sfx.gd` (`Sfx`) — ses havuzu: `Sfx.play(id)` (main ekler; örnek yoksa sessiz), `M` tuşu = sessize al
 - `tests/` — headless testler
 - `.claude/skills/` — üçüncü taraf Godot skill'leri (kaynak/lisans: `.claude/skills/THIRD_PARTY.md`)
 - `notes.md` — oyun tasarım notları

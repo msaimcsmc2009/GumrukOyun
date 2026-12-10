@@ -67,6 +67,7 @@ var _stop_x := 0.0
 
 
 func _ready() -> void:
+	add_child(Sfx.new())
 	_build_window()
 	_build_yard()
 	_build_work_area()
@@ -124,6 +125,7 @@ func _on_shift_started() -> void:
 	if _shift_active:
 		return
 	work_area.hide_bulletin()
+	Sfx.play("bell")
 	_shift_active = true
 	_next_vehicle()
 
@@ -137,6 +139,7 @@ func _next_vehicle() -> void:
 	if c == null:
 		_show_summary()
 		return
+	Sfx.play("engine_arrive")
 	yard.bring_next(c.vehicle_type, _waiting_types(day.vehicle_number()))
 	_apply_vehicle(c)
 	vehicle.position.x = -vehicle.size.x - 20.0
@@ -163,6 +166,11 @@ func _on_decision(pass_it: bool, marked_reason: String) -> void:
 	work_area.set_stamps_enabled(false)
 	var res := day.submit_decision(pass_it, marked_reason)
 	work_area.show_result(res)
+	if res.get("warning", false):
+		Sfx.play("warning", 0.25)
+	elif res.get("correct", false):
+		Sfx.play("coin", 0.25)
+	Sfx.play("engine_leave")
 	work_area.clear_cards()
 	_update_info()
 	_leaving = true
@@ -205,6 +213,7 @@ func _show_summary() -> void:
 	vehicle.visible = false
 	yard.clear_vehicles()
 	_day_report = career.end_day(day)
+	Sfx.play("bell")
 	if _day_report["game_over"] or _day_report["completed"]:
 		work_area.show_end(_day_report)
 	else:
@@ -464,6 +473,10 @@ func _layout_vehicle(type_name: String, color: Color) -> void:
 		# Placeholder: araç pencerenin ortasında durur
 		_stop_x = (WINDOW_SIZE.x - sz.x) / 2.0
 	vehicle.position = Vector2(vehicle.position.x, GROUND_Y - sz.y)
+	# Araç pencereden uzunsa üstü kırpılır; İNCELE alanı da pencerenin üstüne (sahaya) taşmasın
+	var hidden_top := maxf(0.0, sz.y - GROUND_Y)
+	vehicle_hit.position.y = hidden_top
+	vehicle_hit.size.y = sz.y - hidden_top
 
 
 # ---------------------------------------------------------------- Alt satır: belge tepsisi + İşlem Alanı

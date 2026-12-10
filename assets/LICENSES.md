@@ -18,3 +18,6 @@ yandan görünüşlü değildi; tüm sprite'lar aşağıdaki üreticiden gelir.
 
 `assets/generated/**` ve `assets/palette.png`, `tools/sprite_gen/` betikleriyle koddan üretilmiştir (projenin kendi eseri).
 Komut: `GODOT --headless --path . --script res://tools/sprite_gen/generate.gd`
+
+`assets/audio/generated/*.wav` (ses efektleri), `tools/sfx_gen/generate.gd` ile sıfırdan sentezlenmiştir (osilatör, zarf,
+filtre; örnek/kayıt kullanılmaz; projenin kendi eseri). Komut: `GODOT --headless --path . --script res://tools/sfx_gen/generate.gd`

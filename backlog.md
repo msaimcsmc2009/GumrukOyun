@@ -15,22 +15,6 @@ Kayıt şablonu:
 - **Notlar:** Kararlar, dikkat edilmesi gerekenler, açık sorular
 -->
 
-## Faz 4a — Görsel ve ses asset'leri (karma yol)
-- **Başlangıç:** 2026-12-10
-- **Amaç:** Placeholder'ları piksel art'la değiştirmek. Onaylı plan:
-  `C:\Users\bilgiislem.stajyer\.claude\plans\tamam-imdi-yava-tan-faz-federated-brooks-of-233cfb1e-3b61-4b0f-948f-3d9d5a493acc.md`
-  (o bilgisayarda yoksa özet: font + ses + uygun araçlar hazır CC0/OFL paketlerden; tır, kulübe, belge, damga, masa
-  Claude'un yazdığı Godot betiğiyle (`tools/sprite_gen/`) koddan PNG; ×4 piksel ölçeği, tek palet; depo herkese açık →
-  yalnız yeniden dağıtılabilir lisanslar, `assets/LICENSES.md`).
-- **Yapılanlar:** Web araştırması bitti. Adım 1-5 (görsel) bitti ve commit'lendi (bkz. backloglog 2026-12-10). Adım 7
-  (`notes.md` Görsel Stil/Teknoloji, `plan.md` Faz 4) güncellendi. Adım 6: Kenney SSL'e takıldığı için sesler koddan
-  sentezleniyor; `kodlama-ajani` başladı (`tools/sfx_gen/`, `assets/audio/generated/`, `scripts/ui/sfx.gd`, M = sessiz).
-  Paralel `test-ajani` yeni yerleşimi bağımsız doğruluyor (`tests/test_layout_verify.gd`).
-- **Kalanlar:** İki ajanı kontrol et → hataları düzelttir → commit/push → bu kaydı kapat. İsteğe bağlı: damgaları
-  oyunda kullanmak, kozmetik cilalar.
-- **İlgili dosyalar:** `assets/`, `tools/sprite_gen/`, `scripts/ui/*`, `scripts/data/game_data.gd`, `tests/`
-- **Notlar:** Kapsam dışı: kayıt/yükleme, ana menü + Credits.
-
 ## Oyun adı ve piksel logo (beklemede)
 - **Başlangıç:** 2026-12-10
 - **Amaç:** Oyuna İngilizce bir ad bulmak, sonra ada uygun piksel logo yapmak. Kullanıcı "şimdilik bırakalım" dedi.

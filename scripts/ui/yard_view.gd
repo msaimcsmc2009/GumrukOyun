@@ -274,6 +274,8 @@ func _start_pass() -> void:
 	# araç mafsalı geçince (sol kenarı bariyerin sağına varınca) kol iner; ease-in ivmesiyle süre hesaplanır
 	var past := ((BARRIER_X + BARRIER_SIZE.x / 2) * S - x0) / dist
 	var t_lower := BARRIER_SECONDS + PASS_SECONDS * sqrt(clampf(past, 0.0, 1.0))
+	Sfx.play("barrier")
+	_depart_tween.tween_callback(Sfx.play.bind("barrier")).set_delay(t_lower)
 	_depart_tween.tween_method(set_barrier_frame, 0.0, float(BARRIER_FRAMES - 1), BARRIER_SECONDS)
 	_depart_tween.tween_method(_set_x.bind(node), x0, x_end, PASS_SECONDS) \
 		.set_delay(BARRIER_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

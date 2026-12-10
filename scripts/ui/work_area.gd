@@ -278,6 +278,7 @@ func scan() -> void:
 	if not _stamps_enabled or _scan_done or not _has_rule(VehicleCase.REASON_HIDDEN) or _case == null:
 		return
 	_scan_done = true
+	Sfx.play("scan")
 	desk.present([xray_card])
 	_update_tray_hint()
 	_refresh_stamps()
@@ -541,6 +542,7 @@ func is_end_visible() -> bool:
 
 
 func _on_stamp(pass_it: bool) -> void:
+	Sfx.play("stamp_pass" if pass_it else "stamp_reject")
 	decision_made.emit(pass_it, "" if pass_it else inspect.marked_reason())
 
 
@@ -645,7 +647,9 @@ func _inspect_button() -> Button:
 	b.add_theme_color_override("font_pressed_color", Color(0.1, 0.1, 0.1))
 	b.add_theme_color_override("font_hover_pressed_color", Color(0.1, 0.1, 0.1))
 	b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.35))
-	b.toggled.connect(func(on: bool) -> void: set_inspect(on))
+	b.toggled.connect(func(on: bool) -> void:
+		Sfx.play("click")
+		set_inspect(on))
 	return b
 
 
@@ -694,7 +698,9 @@ func _build_bulletin() -> void:
 	bulletin_info = _plain_label(box, "BulletinInfo", 26, Color(0.70, 0.80, 0.95))
 	bulletin_button = _big_button("Mesaiye başla", 40, Vector2(460, 90))
 	bulletin_button.name = "BulletinButton"
-	bulletin_button.pressed.connect(func() -> void: shift_started.emit())
+	bulletin_button.pressed.connect(func() -> void:
+		Sfx.play("click")
+		shift_started.emit())
 	box.add_child(bulletin_button)
 
 
@@ -705,7 +711,9 @@ func _build_end() -> void:
 	end_body = _plain_label(box, "EndBody", 30, Color(0.92, 0.92, 0.92))
 	end_button = _big_button("Yeni oyun", 40, Vector2(460, 90))
 	end_button.name = "EndButton"
-	end_button.pressed.connect(func() -> void: restart_requested.emit())
+	end_button.pressed.connect(func() -> void:
+		Sfx.play("click")
+		restart_requested.emit())
 	box.add_child(end_button)
 
 
@@ -725,7 +733,9 @@ func _build_summary() -> void:
 	restart_button.name = "RestartButton"
 	restart_button.position = Vector2(30, 600)
 	restart_button.size = Vector2(260, 110)
-	restart_button.pressed.connect(func() -> void: restart_requested.emit())
+	restart_button.pressed.connect(func() -> void:
+		Sfx.play("click")
+		restart_requested.emit())
 	summary_overlay.add_child(restart_button)
 
 	buy_button = _big_button("İNCELE satın al", 26, Vector2(260, 100))
@@ -737,7 +747,9 @@ func _build_summary() -> void:
 	dis.set_corner_radius_all(8)
 	buy_button.add_theme_stylebox_override("disabled", dis)
 	buy_button.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.45))
-	buy_button.pressed.connect(func() -> void: buy_inspect_requested.emit())
+	buy_button.pressed.connect(func() -> void:
+		Sfx.play("click")
+		buy_inspect_requested.emit())
 	summary_overlay.add_child(buy_button)
 	buy_label = _column_label("BuyInspectLabel", Vector2(590, 610), Vector2(680, 90), 20)
 	buy_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))

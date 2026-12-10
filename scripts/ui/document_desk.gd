@@ -73,6 +73,8 @@ func present(list: Array, animate: bool = true) -> void:
 		var card := c as DocumentCard
 		if card.visible:
 			continue
+		if i == 0:
+			Sfx.play("paper")
 		card.visible = true
 		card.set_open(false)
 		var slot := _slot_position(card)
@@ -226,6 +228,7 @@ func end_drag(card: DocumentCard) -> void:
 	if _drag_card != card:
 		return
 	_drag_card = null
+	Sfx.play("paper")
 	if card.is_open:
 		card.position = _clamp_to_docs(card, card.position)
 	layout_tray(true)

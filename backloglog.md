@@ -11,6 +11,21 @@ Kayıt şablonu:
 - **Notlar:** (varsa) önemli kararlar
 -->
 
+## 2026-12-10 — Faz 4a kapanışı: koddan ses efektleri + bağımsız yerleşim doğrulaması
+- **Özet:** Kullanıcı "yarım işleri backlog'dan tamamla" dedi. Kenney sesleri staj ağında SSL'e takıldığı için sesler
+  koddan sentezlendi: `tools/sfx_gen/generate.gd` (deterministik, 44,1 kHz 16-bit mono) → `assets/audio/generated/`
+  12 WAV (stamp_pass/reject, click, paper, warning, coin, barrier, engine_arrive/leave, scan, inspect_link, bell; tepe
+  < 0,95). `scripts/ui/sfx.gd` (`Sfx.play`, 6 oyunculu havuz, -9 dB, 70 ms cooldown, M = sessiz). Olaylara bağlandı.
+  Müzik yok. `test-ajani` yeni yerleşimi bağımsız doğruladı (`tests/test_layout_verify.gd`, 11 test: 7 günlük tam
+  kariyer kilitli/açılmış İNCELE ile, kuyruk, cihaz şeridi, sürükle-bırak); kamyon/tır `vehicle_hit` alanının pencere
+  üstüne 28 px taştığını buldu → orkestratör düzeltti (`main.gd` `_layout_vehicle`). Dokümanlar (`notes.md` Görsel
+  Stil/Teknoloji, `plan.md` Faz 4) güncellendi. 182/182 test (iki koşu).
+- **Değişen dosyalar:** yeni `tools/sfx_gen/generate.gd`, `assets/audio/generated/*.wav`, `scripts/ui/sfx.gd`,
+  `tests/{test_sfx,test_layout_verify}.gd`; `scripts/ui/{main,work_area,document_desk,inspect_overlay,yard_view}.gd`,
+  `assets/LICENSES.md`, `CLAUDE.md`/`AGENTS.md`, `notes.md`, `plan.md`
+- **Notlar:** Sesler kulakla dinlenmedi; denge oyunda ayarlanmalı (özellikle engine/scan/barrier). Karar anında
+  stamp + engine_leave + barrier üst üste binebilir. Mute kalıcı değil.
+
 ## 2026-12-10 — Yeni ana yerleşim: PP ana ekranının aydınlık uyarlaması (/goal)
 - **Özet:** Kullanıcı PP ana ekranını referans verdi ("uyarla ama karanlık havasını değil", kararlar orkestratörde,
   kullanıcı bilgisayar başında değildi). İki ajan paralel çalıştı (sprite + yerleşim). Yeni ekran:

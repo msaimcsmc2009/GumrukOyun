@@ -152,6 +152,7 @@ func _add_flag(a: String, b: String, reason: String) -> void:
 		if (f["a"] == a and f["b"] == b) or (f["a"] == b and f["b"] == a):
 			return
 	_flags.append({"a": a, "b": b, "reason": reason})
+	Sfx.play("inspect_link")
 	flags_changed.emit()
 
 
