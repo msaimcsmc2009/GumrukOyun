@@ -19,6 +19,12 @@
 
 - **2D**
 - **Piksel art** (Papers, Please benzeri piksel perspektif)
+- **Ton (kullanıcı, 2026-12-10):** aydınlık, gün ışığı, sıcak renkler; PP'nin karanlık/gri havası **yok**.
+- **Asset yolu (kullanıcı kararı, 2026-12-10):** sprite'lar ve sesler Claude'un yazdığı Godot betikleriyle koddan
+  üretilir (`tools/sprite_gen/`, `tools/sfx_gen/`; deterministik). Palet **Endesga 32**, sprite ölçeği **×4**
+  (`GameData.PIXEL_SCALE`). Font: başlık/buton **Pixelify Sans**, plaka/sayı/tarih değerleri **VT323** (Pixelify'da
+  Z/2, S/8 karışıyor). Depo herkese açık → yalnız yeniden dağıtılabilir lisanslar (`assets/LICENSES.md`). AI ile asset
+  üretimi yok. Ayrıntı: `references/arastirma-gorsel-ve-asset.md`.
 
 ## Kontrol Edilecek Bilgiler
 
@@ -56,8 +62,8 @@ Görseller `references/` klasöründe. Hepsi **referanstır, oyunun gerçek gör
 
 - **Godot 4.7.2, GDScript** (detay: `CLAUDE.md` → Teknoloji)
 - **Çözünürlük:** 1920×1080, piksel art için `nearest` doku filtresi, `canvas_items` stretch, oran korunur.
-- **Asset'ler:** Kullanıcı ileride gönderecek. O zamana kadar her şey **placeholder** (düz renkli kutular +
-  yazı). Kod, görsellerin sonradan kolayca takılacağı şekilde ayrık tutulur.
+- **Asset'ler:** koddan üretilen sprite'lar (`assets/generated/`), `scripts/ui/art.gd` (`Art.tex`) ile yüklenir;
+  dosya yoksa placeholder'a (düz renkli kutu) düşülür. Bkz. "Görsel Stil".
 
 ## MVP Kapsamı (şu anki hedef)
 

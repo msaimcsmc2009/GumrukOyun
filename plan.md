@@ -123,9 +123,12 @@ Amaç: mevcut mantıkla tek günlük oynanabilir döngü, yeni ekran yerleşimin
   `CareerState` (para, gün no). İlgili skill'ler: `resource-pattern`, `save-load`, `state-machine`.
 
 ### Faz 4 — Cila (asset'ler geldikçe)
-- Placeholder'ları kullanıcının sprite'larıyla değiştirme (her parça zaten ayrı node).
-- Basit sesler (damga, araç, uyarı). PP'nin tekrar eden müzik sorununa karşı müzik minimal veya değişken.
-- Kayıt/yükleme (gün no + para), ana menü.
+- ~~Placeholder'ları sprite'larla değiştirme~~ **Yapıldı (2026-12-10, Faz 4a):** kullanıcı kararıyla sprite'lar
+  koddan üretiliyor (`tools/sprite_gen/`, Endesga 32, ×4). Ekran PP ana ekranının aydınlık uyarlaması: üstte kuşbakışı
+  gümrük sahası, sol altta gişe + tezgâh + cihaz şeridi, sağ altta masa (ayrıntı `notes.md`).
+- Basit sesler (damga, araç, uyarı) — koddan sentez (`tools/sfx_gen/`, 2026-12-10'da başlandı). Müzik yok/minimal.
+- Kayıt/yükleme (gün no + para), ana menü + Credits.
+- Bekleyen kullanıcı kararları (`backlog.md`): oyunun İngilizce adı + piksel logo, İNCELE fiyatı, sürücü/el fikri.
 
 ---
 
