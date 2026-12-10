@@ -45,3 +45,9 @@ Kayıt şablonu:
   testlerdeki 60 varsayımlarını kontrol et (`tests/test_inspect_unlock.gd`), para dengesini oynayarak dene.
 - **İlgili dosyalar:** `scripts/data/game_data.gd`, `scripts/logic/career_state.gd`, `tests/test_inspect_unlock.gd`
 - **Notlar:** Denge: iyi günde ~80 ₺ kazanç − 40 ₺ gider = ~40 ₺ net.
+
+## Para göstergesi: kasa mı günlük kazanç mı (beklemede)
+- **Durum:** Cihaz ekranındaki "₺" yalnız günün kazancı (her gün 0'dan başlar), toplam kasa yalnız gün sonu özetinde
+  görünür; kullanıcı "para gelmiyor" sandı. "Kasa ₺X · Bugün +Y" + karar anında "+10 ₺" önerildi; kullanıcı
+  2026-12-10'da "şu an kasayı karıştırma" dedi. Kullanıcı tekrar açmadan dokunma.
+- **İlgili dosyalar:** `scripts/ui/device_strip.gd`, `scripts/logic/{day_state,career_state}.gd`

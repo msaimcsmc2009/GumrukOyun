@@ -154,12 +154,12 @@ func _init() -> void:
 	desk = DocumentDesk.new()
 	desk.size = AREA_SIZE
 	add_child(desk)
-	permit_card = _card("PermitCard", "GİRİŞ İZNİ")
-	bill_card = _card("BillCard", "KONŞİMENTO")
-	rules_card = _card("RulesCard", "KURALLAR", 540.0)
-	reg_card = _card("RegCard", "RUHSAT")
-	slip_card = _card("SlipCard", "TARTI FİŞİ")
-	xray_card = _card("XrayCard", "X-RAY")
+	permit_card = _card("PermitCard", "GİRİŞ İZNİ", "permit", 540.0)
+	bill_card = _card("BillCard", "KONŞİMENTO", "bill", 480.0)
+	rules_card = _card("RulesCard", "KURALLAR", "rules", 540.0)
+	reg_card = _card("RegCard", "RUHSAT", "reg", 500.0)
+	slip_card = _card("SlipCard", "TARTI FİŞİ", "slip", 400.0)
+	xray_card = _card("XrayCard", "X-RAY", "xray", 480.0)
 	desk.card_opened.connect(_on_card_opened)
 	desk.card_closed.connect(_on_card_closed)
 
@@ -219,6 +219,8 @@ func show_case(c: VehicleCase, rules: Array = VehicleCase.ALL_REASONS, today: St
 	if _has_rule(VehicleCase.REASON_EXPIRED):
 		permit_rows.append(["Son geçerlilik:", GameData.format_date(c.permit_expiry), RuleChecker.FIELD_PERMIT_EXPIRY])
 	permit_card.setup("GİRİŞ İZNİ", permit_rows, DOC_OPTS)
+	permit_card.set_vehicle_type(c.vehicle_type)
+	permit_card.set_footer("SERİ NO %06d" % (c.permit_plate.hash() % 1000000))
 	present.append(permit_card)
 
 	var bill_rows := [["Plaka:", c.bill_plate, RuleChecker.FIELD_BILL_PLATE]]
@@ -229,6 +231,7 @@ func show_case(c: VehicleCase, rules: Array = VehicleCase.ALL_REASONS, today: St
 	if _has_rule(VehicleCase.REASON_SEAL):
 		bill_rows.append(["Mühür:", c.bill_seal, RuleChecker.FIELD_BILL_SEAL])
 	bill_card.setup("KONŞİMENTO", bill_rows, DOC_OPTS)
+	bill_card.set_footer("BELGE NO %06d" % (c.bill_plate.hash() % 1000000))
 	present.append(bill_card)
 
 	if _has_info_card():
@@ -548,10 +551,11 @@ func _on_stamp(pass_it: bool) -> void:
 
 # ---------------------------------------------------------------- Kurulum yardımcıları
 
-func _card(node_name: String, title: String, width: float = 460.0) -> DocumentCard:
+func _card(node_name: String, title: String, kind: String, width: float = 460.0) -> DocumentCard:
 	var card := DocumentCard.new()
 	card.name = node_name
 	card.open_width = width
+	card.set_kind(kind)
 	card.set_title(title)
 	card.set_open(false)
 	desk.add_card(card)

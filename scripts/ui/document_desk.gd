@@ -118,18 +118,22 @@ func _slot_position(card: DocumentCard) -> Vector2:
 			break
 		if c != _drag_card:
 			idx += 1
-	# tezgâh küçük: iki sütun; satırlar sığmazsa üst üste biner (yelpaze). En alt COUNTER_BOTTOM_PAD cihaz şeridine ayrılır
-	var count := 0
+	# Tezgâh: kapalı nesneler tek sırada, soldan sağa; sığmazsa hafifçe üst üste biner. Döndürme yok; yalnız 6 px dikey ofset
+	# (tek/çift sıra) nesnelerin üst üste bindiğini belli eder. En alt COUNTER_BOTTOM_PAD cihaz şeridine ayrılır.
+	var list: Array[DocumentCard] = []
 	for c in tray_cards():
-		if c != _drag_card:
-			count += 1
-	var rows := maxi(1, (count + 1) / 2)
-	var x := tray_rect.position.x + 12.0 + (idx % 2) * (tray_rect.size.x - card.size.x - 24.0)
-	var avail := tray_rect.size.y - COUNTER_BOTTOM_PAD - 20.0 - card.size.y
-	var step := 0.0
-	if rows > 1:
-		step = minf(card.size.y + SLOT_GAP, avail / float(rows - 1))
-	return Vector2(x, tray_rect.position.y + 20.0 + (idx / 2) * step)
+		if c != _drag_card or c == card:
+			list.append(c)
+	var n := maxi(list.size(), 1)
+	var mean_w := 0.0
+	for c in list:
+		mean_w += c.size.x
+	mean_w /= n
+	var usable := tray_rect.size.x - 24.0 - card.size.x
+	var step := minf(mean_w + 6.0, usable / float(n - 1)) if n > 1 else 0.0
+	var x := tray_rect.position.x + 12.0 + idx * step
+	var y := tray_rect.position.y + 20.0 + (idx % 2) * 6.0
+	return Vector2(x, y)
 
 
 func _slide(card: DocumentCard, target: Vector2, delay: float) -> void:
@@ -158,7 +162,7 @@ func move_to_desk(card: DocumentCard, pos: Variant = null) -> void:
 		card.set_open(true)
 	if pos == null:
 		var n := maxi(0, open_cards().size() - 1)
-		pos = docs_rect.position + Vector2(24 + (n % 4) * 40 + (n / 4) * 220, 16 + (n % 4) * 46)
+		pos = docs_rect.position + Vector2(10 + (n % 2) * 470 + (n / 2) * 30, 10 + (n / 2) * 150 + (n % 2) * 30)
 	card.position = _clamp_to_docs(card, pos)
 	move_child(card, get_child_count() - 1)
 	if not was_open:

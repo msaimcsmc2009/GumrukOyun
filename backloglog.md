@@ -11,6 +11,20 @@ Kayıt şablonu:
 - **Notlar:** (varsa) önemli kararlar
 -->
 
+## 2026-12-10 — Belge görselleri: tezgâhta kapalı nesne, masada açık evrak
+- **Özet:** Kullanıcı PP'deki kapalı pasaport kapağı / açık vize sayfasını referans verdi ("aynısı değil, referans;
+  önce ücretsiz asset ara, yoksa kendin yap"). `arastirma-ajani`: uygun CC0/CC-BY belge paketi yok (tek PP tarzı paket
+  ücretli, açık depoya konamaz; ağ itch/OGA sayfalarını SSL'le engelledi) → koddan üretildi. Yeni
+  `tools/sprite_gen/doc_art.gd` (`assets/generated/doc/`): kapalı nesneler (Giriş İzni lacivert amblemli cüzdan —
+  kendi bariyer+mühür amblemimiz, Konşimento kraft zarf, Tartı Fişi makbuz, Ruhsat laminasyonlu kart, Kurallar
+  spiralli kitapçık, X-Ray film), açık 9-slice zeminler + başlık bantları, damga kutusu, araç ikonu (türe göre),
+  barkod, çip/hologram, tırtıklı kenar. `DocumentCard` yeniden yazıldı (API aynı; kapalı kart = nesne boyutu = tıklama
+  alanı), `DocumentDesk` tezgâh/masa dizilimi, `WorkArea` tür/genişlik + deterministik seri no. 187/187 test.
+- **Değişen dosyalar:** yeni `tools/sprite_gen/doc_art.gd`, `assets/generated/doc/*`, `tests/test_documents.gd`;
+  `tools/sprite_gen/generate.gd`, `scripts/ui/{document_card,document_desk,work_area}.gd`
+- **Notlar:** Kurallar'da spiral sol kenarda (ortası metni bozardı). 6 belge masada/tezgâhta üst üste biniyor
+  (sürüklenerek açılır). Damga kutusu boş — ileride GEÇ/GEÇME damgası basılabilir. Seri no yalnız süs.
+
 ## 2026-12-10 — Faz 4a kapanışı: koddan ses efektleri + bağımsız yerleşim doğrulaması
 - **Özet:** Kullanıcı "yarım işleri backlog'dan tamamla" dedi. Kenney sesleri staj ağında SSL'e takıldığı için sesler
   koddan sentezlendi: `tools/sfx_gen/generate.gd` (deterministik, 44,1 kHz 16-bit mono) → `assets/audio/generated/`
