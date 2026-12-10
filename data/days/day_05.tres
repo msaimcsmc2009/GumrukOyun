@@ -8,4 +8,8 @@ day_number = 5
 rules = Array[String](["plate_mismatch", "expired_permit", "banned_cargo", "weight_tolerance", "hidden_contraband"])
 new_rule = "hidden_contraband"
 bulletin_title = "Gümrük Bülteni - 5. Gün"
-bulletin_text = "Yeni kural: X-Ray cihazı devrede. Taramada beyan dışı yasak eşya çıkan araç, konşimento temiz görünse de geçemez."
+bulletin_text = "Yeni kural: X-Ray cihazı devrede. Taramada beyan dışı yasak eşya çıkan araç, konşimento temiz görünse de geçemez.
+
+Kaşe: Araba Giriş İzni'ne, Kamyon ve Tır Konşimento'ya; ayrıca Tartı Fişi."
+stamp_by_type = true
+stamp_slip = true

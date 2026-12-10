@@ -6,11 +6,11 @@ extends Control
 ##   │ araç + tartı  │ yansıma, bilgi panosu     │
 ##   ├───────────────┼──────────────────────────┤
 ##   │ Belge tepsisi │ İşlem Alanı:              │  alt ~%57
-##   │ (kapalı belge)│ açık belgeler, GEÇ/GEÇME  │
+##   │ (kapalı belge)│ açık belgeler, kaşeler    │
 ##   └───────────────┴──────────────────────────┘
 ##
 ## Akış: gün başında Gümrük Bülteni (saat durur, araç yok) -> "Mesaiye başla" -> araç pencerede durur, belgeler
-## tepsiye gelir (oyuncu sürükleyip İşlem Alanı'na açar) -> karar -> GEÇ: araç camın arkasından sağa çıkar / GEÇME: sola geri döner
+## tepsiye gelir (oyuncu sürükleyip İşlem Alanı'na açar) -> karar (kaşeyi belgeye bırak) -> GEÇ: araç camın arkasından sağa çıkar / GEÇME: sola geri döner
 ## -> sıradaki araç. 8 araç ya da 17:00'de gün sonu özeti -> "Sonraki gün"; iflas ya da 7. gün sonunda oyun sonu.
 ## Oyun mantığı DayState/CareerState'tedir; bu dosya yalnızca sahneyi kurar ve akışı yürütür.
 ## Pencere öğeleri (araç gövdesi, mühür etiketi) o günün kurallarına göre İNCELE hedefi olarak kaydedilir.
@@ -173,7 +173,7 @@ func _on_decision(pass_it: bool, marked_reason: String) -> void:
 	elif res.get("correct", false):
 		Sfx.play("coin", 0.25)
 	Sfx.play("engine_leave")
-	if work_area.permit_card.has_stamp():
+	if work_area.has_any_stamp():
 		# kaşe kısa bir an görünsün, sonra belgeler toplanır (araç bu arada çıkmaya başlar)
 		_stamp_timer = create_tween()
 		_stamp_timer.tween_callback(work_area.clear_cards).set_delay(STAMP_HOLD_SECONDS)
@@ -190,6 +190,18 @@ func _on_decision(pass_it: bool, marked_reason: String) -> void:
 	_tween.tween_property(vehicle, "position:x", target_x, secs) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_tween.tween_callback(_on_vehicle_left)
+
+
+## Gerekmeyen belgeye kaşe basıldı: usul hatası (uyarı; aynı araçta en fazla biri cezalandırılır).
+func _on_procedure_error(_doc_kind: String) -> void:
+	if _leaving or day == null or day.is_finished():
+		return
+	var res := day.procedure_error(StampRules.procedure_error_text(work_area.required_docs()))
+	if not res["applied"]:
+		return
+	work_area.show_result(res)
+	Sfx.play("warning", 0.25)
+	_update_info()
 
 
 func _on_vehicle_left() -> void:
@@ -493,6 +505,7 @@ func _build_work_area() -> void:
 	work_area.position = Vector2(0, WORK_Y)
 	work_area.size = WorkArea.AREA_SIZE
 	work_area.decision_made.connect(_on_decision)
+	work_area.procedure_error.connect(_on_procedure_error)
 	work_area.restart_requested.connect(_on_continue_requested)
 	work_area.shift_started.connect(_on_shift_started)
 	work_area.buy_inspect_requested.connect(_on_buy_inspect)

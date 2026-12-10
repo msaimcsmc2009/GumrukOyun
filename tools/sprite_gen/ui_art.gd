@@ -49,6 +49,8 @@ static func generate() -> void:
 	D.save(_stamp("reject", false), "ui/stamp_reject")
 	D.save(_stamp("pass", true), "ui/stamp_pass_ink")
 	D.save(_stamp("reject", true), "ui/stamp_reject_ink")
+	D.save(_stamp_tool("pass"), "ui/stamp_tool_pass")
+	D.save(_stamp_tool("reject"), "ui/stamp_tool_reject")
 
 
 ## Açık, sıcak (bal/meşe) tezgâh döşemesi: yatay tahtalar (her biri 8 satır), uzun damarlar, tahta araları koyu. 64x16. Tile edilir.
@@ -131,4 +133,43 @@ static func _stamp(kind: String, worn: bool) -> Image:
 			for x in w:
 				if img.get_pixel(x, y).a > 0.0 and D.hash2(x, y, 31, 100) < 9:
 					D.px(img, x, y, -1)
+	return img
+
+
+## Masadaki kaşe nesnesi (20x28): tutma sapı, metal yaka, renkli gövde, lastik taban + ince mürekkep izi, alt gölge.
+## tone: "pass" (yeşil) / "reject" (kırmızı). Basma noktası (lastik yüzü) alt-orta: y 22..26.
+static func _stamp_tool(tone: String) -> Image:
+	var img := D.new_img(20, 28)
+	var dark: int = Pal.TEAL_DARK if tone == "pass" else Pal.BROWN_DARK
+	var shade: int = Pal.GREEN_DARK if tone == "pass" else Pal.RED_DARK
+	var base: int = Pal.GREEN if tone == "pass" else Pal.RED
+	var light: int = Pal.GREEN_LIGHT if tone == "pass" else Pal.PINK
+	# gölge (masaya düşen)
+	D.rect(img, 2, 27, 17, 1, Pal.BROWN_DARK, 0.45)
+	# sap: üst top + gövde (ahşap)
+	D.rect(img, 6, 0, 8, 4, Pal.BROWN_DARK)
+	D.rect(img, 7, 1, 6, 3, Pal.BROWN)
+	D.rect(img, 7, 1, 2, 1, Pal.BROWN_LIGHT)
+	D.round_corners(img, 6, 0, 8, 4)
+	D.rect(img, 8, 4, 4, 8, Pal.BROWN_DARK)
+	D.rect(img, 9, 4, 2, 8, Pal.BROWN)
+	D.rect(img, 9, 4, 1, 8, Pal.BROWN_LIGHT)
+	# metal yaka
+	D.rect(img, 3, 12, 14, 3, Pal.BLACK)
+	D.rect(img, 4, 12, 12, 1, Pal.GRAY_LIGHT)
+	D.rect(img, 4, 13, 12, 1, Pal.GRAY)
+	D.rect(img, 4, 14, 12, 1, Pal.SLATE)
+	# renkli gövde
+	D.rect(img, 2, 15, 16, 7, dark)
+	D.rect(img, 3, 15, 14, 6, base)
+	D.rect(img, 3, 15, 14, 1, light)
+	D.rect(img, 3, 15, 1, 6, light)
+	D.rect(img, 3, 20, 14, 1, shade)
+	D.rect(img, 16, 16, 1, 5, shade)
+	# lastik taban
+	D.rect(img, 1, 22, 18, 4, Pal.BLACK)
+	D.rect(img, 2, 22, 16, 3, Pal.SLATE_DARK)
+	D.rect(img, 2, 22, 16, 1, Pal.SLATE)
+	# mürekkep kenarı
+	D.rect(img, 2, 25, 16, 1, base)
 	return img

@@ -69,7 +69,7 @@ func test_locked_inspect_button_and_space() -> void:
 	wa.set_inspect(true)
 	assert_false(wa.inspect.inspect_on)
 	assert_eq(wa.hint_label.text, "", "kilitliyken GEÇME ipucu yazısı yok")
-	assert_false(wa.reject_button.disabled, "GEÇME doğrudan verilebilir")
+	assert_true(wa.reject_stamp.enabled, "GEÇME doğrudan verilebilir")
 	_free_main(main)
 
 
@@ -77,7 +77,7 @@ func test_locked_reject_faulty_is_correct() -> void:
 	var main := _new_main()
 	_arrive(main)
 	_force_case(main, true)
-	main.work_area.reject_button.pressed.emit()
+	main.work_area.decide_by_stamps(false)
 	assert_eq(main.day.correct_count, 1)
 	assert_eq(main.day.wrong_count, 0)
 	_free_main(main)
@@ -87,7 +87,7 @@ func test_locked_reject_clean_is_wrong() -> void:
 	var main := _new_main()
 	_arrive(main)
 	_force_case(main, false)
-	main.work_area.reject_button.pressed.emit()
+	main.work_area.decide_by_stamps(false)
 	assert_eq(main.day.wrong_count, 1)
 	assert_eq(main.day.warning_count, 1)
 	_free_main(main)
@@ -100,7 +100,7 @@ func test_unlocked_keeps_old_behavior() -> void:
 	var wa: WorkArea = main.work_area
 	_arrive(main)
 	assert_false(wa.inspect_button.disabled)
-	assert_true(wa.reject_button.disabled, "açıkken GEÇME işaret ister")
+	assert_false(wa.reject_stamp.enabled, "açıkken GEÇME işaret ister")
 	assert_eq(wa.hint_label.text, WorkArea.HINT_REJECT)
 	wa.toggle_inspect()
 	assert_true(wa.inspect.inspect_on)

@@ -56,13 +56,19 @@ func test_decision_requests_stamp_sound() -> void:
 	assert_eq(Sfx.last_id, "engine_arrive")
 	main._kill_tween()
 	main._on_vehicle_arrived()
-	main.work_area.pass_button.pressed.emit()
+	main.work_area.decide_by_stamps(true)
 	# damga sesi istendi; sonra karar sesleri (coin/warning gecikmeli, engine_leave anında)
 	assert_true(Sfx.last_id in ["barrier", "engine_leave", "coin", "warning"], "son istek: %s" % Sfx.last_id)
 	_free_main(main)
-	var count := Sfx.request_count
+	# kaşe nesnesi basılınca ses: ağaçta çıplak WorkArea, kaşe doğrudan
 	var wa := WorkArea.new()
-	wa._on_stamp(false)
-	assert_eq(Sfx.last_id, "stamp_reject")
+	(Engine.get_main_loop() as SceneTree).root.add_child(wa)
+	var c := CaseGenerator.new(1, GameData.GAME_DATE, GameData.MVP_RULES).generate_day(1)[0]
+	wa.show_case(c, GameData.MVP_RULES, GameData.GAME_DATE)
+	wa.set_stamps_enabled(true)
+	wa.open_all_documents()
+	var count := Sfx.request_count
+	assert_true(wa.stamp_card(wa.permit_card, true))
+	assert_eq(Sfx.last_id, "stamp_pass")
 	assert_eq(Sfx.request_count, count + 1)
 	wa.free()

@@ -66,7 +66,7 @@ func test_regions_do_not_overlap_and_cover_screen() -> void:
 	assert_eq(_grect(wa), Rect2(0, 320, 1920, 760))
 	# düğmeler masa içinde
 	var desk_r: Rect2 = regions["desk"]
-	for b in [wa.pass_button, wa.reject_button, wa.inspect_button, wa.scan_button]:
+	for b in [wa.pass_stamp, wa.reject_stamp, wa.inspect_button, wa.scan_button]:
 		assert_true(desk_r.encloses(_grect(b)), "%s masa içinde" % b.name)
 	_free_main(main)
 
@@ -95,7 +95,7 @@ func _decide_unlocked(main: Control) -> void:
 	var c: VehicleCase = main.day.current_case()
 	var verdict := RuleChecker.evaluate(c, main.day.today, main.day.rules)
 	if verdict["pass"]:
-		wa.pass_button.pressed.emit()
+		wa.decide_by_stamps(true)
 		return
 	var reason: String = verdict["reasons"][0]
 	if reason == VehicleCase.REASON_HIDDEN:
@@ -109,8 +109,8 @@ func _decide_unlocked(main: Control) -> void:
 			if wa.inspect.has_flags():
 				break
 	assert_true(wa.inspect.has_flags(), "neden %s işaretlenebilmeli" % reason)
-	assert_false(wa.reject_button.disabled, "işaretli: GEÇME açık")
-	wa.reject_button.pressed.emit()
+	assert_true(wa.reject_stamp.enabled, "işaretli: GEÇME açık")
+	wa.decide_by_stamps(false)
 
 
 ## Tüm kariyeri UI üzerinden oynar. buy_after_day > 0: o günün özetinde İNCELE satın alınır.
@@ -133,7 +133,7 @@ func _play_career(buy_after_day: int) -> void:
 		for i in total_vehicles:
 			assert_eq(main.day.index, i, "gün %d araç %d: sıra" % [n, i])
 			assert_true(main.vehicle.visible, "araç geliyor")
-			assert_true(wa.pass_button.disabled, "araç yoldayken GEÇ kapalı")
+			assert_false(wa.pass_stamp.enabled, "araç yoldayken GEÇ kapalı")
 			assert_eq(wa.desk.present_count(), 0, "araç yoldayken belge yok")
 			_arrive(main)
 			# araç durdu
@@ -142,7 +142,7 @@ func _play_career(buy_after_day: int) -> void:
 			assert_eq(yv.position.x + yv.size.x, float(YardView.STOP_FRONT_X * S), "DUR çizgisi önünde")
 			assert_true(_grect(main.yard).encloses(_grect(yv)), "saha araç şerit içinde")
 			assert_eq(main.vehicle.position.x, main._stop_x, "yakın plan araç durdu")
-			assert_false(wa.pass_button.disabled, "GEÇ aktif")
+			assert_true(wa.pass_stamp.enabled, "GEÇ aktif")
 			assert_eq(main.yard.queue_nodes.size(), _expected_queue(main), "gün %d araç %d: kuyruk" % [n, i])
 			# belgeler tezgâha geldi
 			_slide_cards(main)
@@ -163,10 +163,10 @@ func _play_career(buy_after_day: int) -> void:
 				assert_true(wa.inspect_button.disabled, "kilitliyken İNCELE kapalı")
 				assert_true(wa.inspect_button.text.contains("kilitli"))
 				if is_pass:
-					wa.pass_button.pressed.emit()
+					wa.decide_by_stamps(true)
 				else:
-					assert_false(wa.reject_button.disabled, "kilitliyken GEÇME işaretsiz açık")
-					wa.reject_button.pressed.emit()
+					assert_true(wa.reject_stamp.enabled, "kilitliyken GEÇME işaretsiz açık")
+					wa.decide_by_stamps(false)
 			# çifte karar
 			var correct_now: int = main.day.correct_count
 			var wrong_now: int = main.day.wrong_count
@@ -177,8 +177,8 @@ func _play_career(buy_after_day: int) -> void:
 			assert_eq(main.day.wrong_count, wrong_now)
 			assert_eq(main.day.wrong_count, 0, "gün %d araç %d doğru karar" % [n, i])
 			assert_eq(main.day.money, day_money_before + GameData.REWARD_CORRECT)
-			assert_true(wa.pass_button.disabled and wa.reject_button.disabled, "karar sonrası düğmeler kapalı")
-			if wa.permit_card.has_stamp():
+			assert_false(wa.pass_stamp.enabled or wa.reject_stamp.enabled, "karar sonrası kaşeler pasif")
+			if wa.has_any_stamp():
 				# Giriş İzni masadaysa kaşe basıldı; belgeler kısa gecikmeyle toplanır
 				main._stamp_timer.custom_step(1.0)
 			assert_eq(wa.desk.present_count(), 0, "belgeler temizlendi")
@@ -268,9 +268,9 @@ func test_queue_count_each_step_and_empty_after_last() -> void:
 		var c: VehicleCase = main.day.current_case()
 		var passes: bool = RuleChecker.evaluate(c, main.day.today, main.day.rules)["pass"]
 		if passes:
-			main.work_area.pass_button.pressed.emit()
+			main.work_area.decide_by_stamps(true)
 		else:
-			main.work_area.reject_button.pressed.emit()
+			main.work_area.decide_by_stamps(false)
 		main.yard.step_all(10.0)
 		_step_main(main, 5.0)
 	assert_true(main.day.is_finished())
@@ -307,17 +307,17 @@ func test_device_strip_updates_money_errors_warnings() -> void:
 			c.reg_plate = c.permit_plate
 			var verdict := RuleChecker.evaluate(c, main.day.today, main.day.rules)
 			if verdict["pass"]:
-				wa.pass_button.pressed.emit()
+				wa.decide_by_stamps(true)
 				expected_money += GameData.REWARD_CORRECT
 			else:
-				wa.reject_button.pressed.emit()
+				wa.decide_by_stamps(false)
 				expected_money += GameData.REWARD_CORRECT
 		else:
 			# yanlış karar: plaka uyuşmaz ama GEÇ
 			c.bill_plate = "99 ZZ 999"
 			var verdict2 := RuleChecker.evaluate(c, main.day.today, main.day.rules)
 			assert_false(verdict2["pass"], "hazırlanan araç kuraldışı olmalı")
-			wa.pass_button.pressed.emit()
+			wa.decide_by_stamps(true)
 			expected_h += 1
 			expected_warn += 1
 			if expected_warn > GameData.FREE_WARNINGS_PER_DAY:
@@ -441,11 +441,11 @@ func test_locked_inspect_state() -> void:
 	wa.bulletin_button.pressed.emit()
 	_arrive(main)
 	assert_true(wa.inspect_button.disabled)
-	assert_false(wa.reject_button.disabled, "kilitliyken işaretsiz GEÇME mümkün")
+	assert_true(wa.reject_stamp.enabled, "kilitliyken işaretsiz GEÇME mümkün")
 	wa.toggle_inspect()
 	assert_false(wa.inspect.inspect_on, "kilitliyken Space ile açılmaz")
 	main.career.inspect_unlocked = true
 	wa.set_inspect_unlocked(true)
 	assert_false(wa.inspect_button.disabled)
-	assert_true(wa.reject_button.disabled, "açıkken işaretsiz GEÇME kapalı")
+	assert_false(wa.reject_stamp.enabled, "açıkken işaretsiz GEÇME kapalı")
 	_free_main(main)

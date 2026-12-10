@@ -47,8 +47,8 @@ func _decide_correctly(main: Control) -> bool:
 	var c: VehicleCase = main.day.current_case()
 	var verdict := RuleChecker.evaluate(c, main.day.today, main.day.rules)
 	if verdict["pass"]:
-		assert_true(wa.reject_button.disabled, "temiz araçta GEÇME kapalı olmalı")
-		wa.pass_button.pressed.emit()
+		assert_false(wa.reject_stamp.enabled, "temiz araçta GEÇME kapalı olmalı")
+		wa.decide_by_stamps(true)
 		return true
 	var reason: String = verdict["reasons"][0]
 	if reason == VehicleCase.REASON_HIDDEN:
@@ -66,10 +66,10 @@ func _decide_correctly(main: Control) -> bool:
 	assert_true(ok, "gün %d: %s işaretlenebilmeli" % [main.career.day_number, reason])
 	if not ok:
 		# yine de ilerlemek için GEÇ'e bas (testi kilitlemesin)
-		wa.pass_button.pressed.emit()
+		wa.decide_by_stamps(true)
 		return false
-	assert_false(wa.reject_button.disabled, "işaret varken GEÇME açık")
-	wa.reject_button.pressed.emit()
+	assert_true(wa.reject_stamp.enabled, "işaret varken GEÇME açık")
+	wa.decide_by_stamps(false)
 	return true
 
 
@@ -80,7 +80,7 @@ func _play_day(main: Control, rng: RandomNumberGenerator, wrong_rate: float) -> 
 		var c: VehicleCase = main.day.current_case()
 		var verdict := RuleChecker.evaluate(c, main.day.today, main.day.rules)
 		if not verdict["pass"] and rng.randf() < wrong_rate:
-			main.work_area.pass_button.pressed.emit()
+			main.work_area.decide_by_stamps(true)
 		else:
 			_decide_correctly(main)
 		_leave(main)
@@ -296,7 +296,7 @@ func test_warning_counter_resets_next_day_and_penalty_from_third() -> void:
 		var c: VehicleCase = main.day.current_case()
 		var before_pen: int = main.day.penalty_total
 		var verdict := RuleChecker.evaluate(c, main.day.today, main.day.rules)
-		main.work_area.pass_button.pressed.emit()  # her şeyi geçir: ihlalliler yanlış
+		main.work_area.decide_by_stamps(true)  # her şeyi geçir: ihlalliler yanlış
 		if not verdict["pass"]:
 			penalties.append(main.day.penalty_total - before_pen)
 		_leave(main)
@@ -431,7 +431,7 @@ func test_timeup_while_vehicle_leaving_defers_summary() -> void:
 	var main := _new_main()
 	_start_shift(main)
 	_arrive(main)
-	main.work_area.pass_button.pressed.emit()
+	main.work_area.decide_by_stamps(true)
 	assert_true(main._leaving)
 	main.day.minutes = float(GameData.DAY_END_MINUTES) - 0.5
 	main._process(1.0)
@@ -443,7 +443,7 @@ func test_timeup_while_vehicle_leaving_defers_summary() -> void:
 	assert_eq(main.career.money, main.day.money - GameData.DAILY_EXPENSE, "end_day tek kez işlendi")
 	main._process(1.0)
 	assert_eq(main.career.money, main.day.money - GameData.DAILY_EXPENSE, "tekrar _process end_day'i yinelemez")
-	assert_true(main.work_area.pass_button.disabled, "özet açıkken GEÇ kapalı")
+	assert_false(main.work_area.pass_stamp.enabled, "özet açıkken GEÇ kapalı")
 	var idx: int = main.day.index
 	main._on_decision(true, "")
 	assert_eq(main.day.index, idx, "gün bitince karar işlenmez")

@@ -8,4 +8,8 @@ day_number = 4
 rules = Array[String](["plate_mismatch", "expired_permit", "banned_cargo", "weight_tolerance"])
 new_rule = "weight_tolerance"
 bulletin_title = "Gümrük Bülteni - 4. Gün"
-bulletin_text = "Yeni kural: Tartıdaki gerçek ağırlık, konşimentoda beyan edilen ağırlıktan %5'ten fazla sapıyorsa araç geçemez."
+bulletin_text = "Yeni kural: Tartıdaki gerçek ağırlık, konşimentoda beyan edilen ağırlıktan %5'ten fazla sapıyorsa araç geçemez.
+
+Tartı Fişi de artık kaşelenir (Giriş İzni ya da Konşimento ile birlikte). Gerekmeyen belgeye kaşe basmak usul hatasıdır."
+stamp_by_type = true
+stamp_slip = true

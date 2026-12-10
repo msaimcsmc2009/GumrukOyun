@@ -43,3 +43,9 @@ func assert_reasons(actual: Array, expected: Array, msg: String = "") -> void:
 	e.sort()
 	if a != e:
 		_fail("beklenen nedenler %s, gerçek %s. %s" % [str(e), str(a), msg])
+
+
+## Kaşeden sonra belgelerin masada kalma gecikmesini (main.STAMP_HOLD_SECONDS) atlar: belgeler toplanır.
+func flush_stamp_hold(main: Control) -> void:
+	if main._stamp_timer != null and main._stamp_timer.is_valid():
+		main._stamp_timer.custom_step(main.STAMP_HOLD_SECONDS + 0.5)

@@ -49,6 +49,8 @@ var _footer: Label
 var _vehicle_icon: TextureRect
 var _vehicle_type := ""
 var _stamp: TextureRect            # karar kaşesi mürekkebi (show_stamp)
+var _stamp_pass := true
+var _stamp_layer: Control          # kaşe mürekkebi katmanı (kartı doldurur, kırpar)
 
 
 func _init() -> void:
@@ -73,6 +75,12 @@ func _init() -> void:
 	_margin.name = "Content"
 	_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_margin)
+
+	_stamp_layer = Control.new()
+	_stamp_layer.name = "StampLayer"
+	_stamp_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stamp_layer.visible = false
+	add_child(_stamp_layer)
 
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
@@ -131,6 +139,7 @@ func set_open(open: bool) -> void:
 	var obj := _object.texture != null
 	_object.visible = (not open) and obj
 	_deco.visible = open and _has_open_art()
+	_stamp_layer.visible = open
 	_rows_box.visible = open
 	_separator.visible = open and not _has_open_art()
 	_footer.visible = open and _footer.text != ""
@@ -217,28 +226,69 @@ func vehicle_icon_node() -> TextureRect:
 	return _vehicle_icon
 
 
-## Karar kaşesi (yalnız açık Giriş İzni): damga kutusunun üstüne GEÇ / GEÇME mürekkebi basılır. Basıldıysa true.
-func show_stamp(pass_it: bool) -> bool:
-	remove_stamp()
-	if kind != "permit" or not is_open or not _deco.visible:
+## Karar kaşesi: açık belgeye mürekkep basılır. center: kartın YEREL koordinatında basma noktası (null = varsayılan
+## nokta); mürekkep belgenin sınırları içine kaydırılır. Giriş İzni'nde damga kutusu mürekkebin altında kalırsa gizlenir.
+## Kapalı belgeye ya da zaten kaşeli belgeye basılmaz (false).
+func show_stamp(pass_it: bool, center: Variant = null) -> bool:
+	if has_stamp() or not is_open:
 		return false
-	var ink := _part("ui/stamp_pass_ink" if pass_it else "ui/stamp_reject_ink", "StampInk", 1.0, 1.0, 0.0, 0.0, -200, 72)
+	var ink := Art.sprite("ui/stamp_pass_ink" if pass_it else "ui/stamp_reject_ink", "StampInk")
 	if ink == null:
 		return false
+	var c: Vector2 = center if center != null else default_stamp_point()
+	var inset := _inset()
+	var lo := inset
+	var hi := (size - inset - _inset_end() - ink.size).max(Vector2.ZERO) + inset
+	var card_pos := (c - ink.size / 2.0).clamp(lo, hi)  # kart yerel (kâğıt kenarının içinde)
+	ink.position = card_pos - inset  # katman, kartın iç dikdörtgenine oturur
+	_stamp_layer.add_child(ink)
 	_stamp = ink
-	_set_stamp_box_visible(false)  # kaşe boş kutunun yerini alır
+	_stamp_pass = pass_it
+	var box := stamp_box_rect()
+	if box.size != Vector2.ZERO and Rect2(card_pos, ink.size).has_point(box.get_center()):
+		_set_stamp_box_visible(false)  # kaşe boş kutunun yerini alır
 	ink.pivot_offset = ink.size / 2.0
 	ink.scale = Vector2(1.25, 1.25)
 	ink.create_tween().tween_property(ink, "scale", Vector2.ONE, 0.08).set_ease(Tween.EASE_OUT)
 	return true
 
 
+## Kaşenin varsayılan basma noktası (kart yerel): Giriş İzni'nde damga kutusu, diğerlerinde belgenin alt-ortası.
+func default_stamp_point() -> Vector2:
+	var box := stamp_box_rect()
+	if box.size != Vector2.ZERO:
+		return box.get_center()
+	return Vector2(size.x * 0.5, size.y * 0.62)
+
+
+## Giriş İzni'ndeki noktalı damga kutusunun kart yerel dikdörtgeni (kutu yoksa boş Rect2).
+func stamp_box_rect() -> Rect2:
+	var box := _deco.get_node_or_null("StampBox") as Control if _deco != null else null
+	if box == null:
+		return Rect2()
+	var inset := _inset()
+	var inner := size - inset - _inset_end()
+	return Rect2(inset + Vector2(inner.x * box.anchor_left + box.offset_left, inner.y * box.anchor_top + box.offset_top),
+		Vector2(box.offset_right - box.offset_left, box.offset_bottom - box.offset_top))
+
+
 func has_stamp() -> bool:
 	return _stamp != null and is_instance_valid(_stamp)
 
 
+## Kaşe mürekkebi basıldıysa: GEÇ ise true, GEÇME ise false.
+func stamp_is_pass() -> bool:
+	return _stamp_pass
+
+
+## Mürekkebin kart yerel dikdörtgeni (kaşe yoksa boş Rect2).
+func stamp_rect() -> Rect2:
+	return Rect2(_stamp.position + _inset(), _stamp.size) if has_stamp() else Rect2()
+
+
 func remove_stamp() -> void:
 	if has_stamp():
+		_stamp.get_parent().remove_child(_stamp)
 		_stamp.queue_free()
 	_stamp = null
 	_set_stamp_box_visible(true)
@@ -415,3 +465,14 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _dragging:
 		dragged.emit(self, get_global_mouse_position())
 		accept_event()
+
+
+## Kartın panel çerçevesinin sol-üst / sağ-alt iç boşluğu: çocuk katmanlar (Deco, StampLayer) iç dikdörtgene oturur.
+func _inset() -> Vector2:
+	var sb := get_theme_stylebox("panel")
+	return Vector2(sb.get_margin(SIDE_LEFT), sb.get_margin(SIDE_TOP)) if sb != null else Vector2.ZERO
+
+
+func _inset_end() -> Vector2:
+	var sb := get_theme_stylebox("panel")
+	return Vector2(sb.get_margin(SIDE_RIGHT), sb.get_margin(SIDE_BOTTOM)) if sb != null else Vector2.ZERO

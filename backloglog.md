@@ -11,6 +11,17 @@ Kayıt şablonu:
 - **Notlar:** (varsa) önemli kararlar
 -->
 
+## 2026-12-10 — Kaşe sistemi: doğru belgeye kaşe (Fikir 1)
+- **Özet:** Kullanıcı kaşenin oynanışa bir şey katmasını istedi (PP kopyası olmadan). GEÇ/GEÇME butonları kalktı;
+  masada sürüklenen iki fiziksel kaşe (`scripts/ui/stamp_tool.gd`, sprite `ui/stamp_tool_*`). Mürekkep, bırakılan
+  yerde masada açık belgeye basılır. Kural `scripts/logic/stamp_rules.gd` + `DayRules.stamp_by_type/stamp_slip`:
+  Gün 1 hepsi Giriş İzni; Gün 2+ Kamyon/Tır Konşimento; Gün 4+ Tartı Fişi de. İlk kaşe kararı kilitler, gerekenler
+  bitince karar tamamlanır. Gerekmeyen belgeye kaşe = usul hatası (`DayState.procedure_error`, araç başına 1
+  ceza, normal uyarı/ceza kuralı, wrong_count etkilenmez). İNCELE açıkken GEÇME yine işaret ister. Bülten ve
+  Kurallar kitapçığı kuralı yazar. Testler yeni API (`stamp_card`, `decide_by_stamps`) ile; 209/209.
+- **Notlar:** Gerçek fareyle elle denenmeli. Mürekkep alan değerlerinin üstüne binebilir (tasarım gereği).
+  Sönük kaşe düşük kontrastlı. İleride Fikir 2 (plomba) onay bekliyor.
+
 ## 2026-12-10 — GEÇ/GEÇME kaşesi Giriş İzni'ne basılıyor
 - **Özet:** Kullanıcı onayladı ("evet ekleyelim"). Karar düğmesine basınca, Giriş İzni masada açıksa damga kutusunun
   yerine yeşil GEÇ / kırmızı GEÇME mürekkebi basılır (küçük "pat" animasyonu), belgeler 0,6 sn sonra toplanır (araç bu

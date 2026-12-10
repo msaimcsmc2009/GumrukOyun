@@ -8,4 +8,8 @@ day_number = 1
 rules = Array[String](["plate_mismatch"])
 new_rule = "plate_mismatch"
 bulletin_title = "Gümrük Bülteni - 1. Gün"
-bulletin_text = "Bugünden itibaren görevdesiniz. Giriş İzni ile Konşimento üzerindeki plakalar aynı olmalıdır; uyuşmayan araçları geçirmeyin."
+bulletin_text = "Bugünden itibaren görevdesiniz. Giriş İzni ile Konşimento üzerindeki plakalar aynı olmalıdır; uyuşmayan araçları geçirmeyin.
+
+Kararınızı kaşeyle verin: yeşil GEÇ ya da kırmızı GEÇME kaşesini tutup Giriş İzni'nin üstüne bırakın."
+stamp_by_type = false
+stamp_slip = false

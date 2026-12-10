@@ -116,3 +116,16 @@ istenirse değişir.
 - Gün yapısı, puanlama, para sistemi, ceza sistemi
 - Belge türlerinin tam listesi ve kurallar
 - Hikâye / ülke / dönem
+
+## Kaşe Sistemi (karar: 2026-12-10)
+
+Kullanıcı: kaşe yalnız görüntü olmasın, oyuncudan iş istesin; PP'den çalınmış gibi de olmasın. Seçilen: **"Doğru belgeye kaşe"**.
+- GEÇ/GEÇME butonları kalkar; masada iki fiziksel kaşe (yeşil GEÇ, kırmızı GEÇME) durur. Oyuncu kaşeyi sürükleyip
+  **masada açık** bir belgenin üstüne bırakır; mürekkep bırakılan yere basılır (PP'deki sabit kaşe kolundan farkı).
+- **Hangi belgeye kaşe basılacağı kuraldır** (bülten + Kurallar kitapçığı duyurur):
+  Gün 1: her araç → Giriş İzni. Gün 2+: Kamyon/Tır → Konşimento (araba yine Giriş İzni). Gün 4+ (Tartı Fişi): Tartı
+  Fişi de kaşelenir.
+- İlk kaşe kararı belirler; gereken tüm belgeler aynı kararla kaşelenince araç gider. Gerekmeyen belgeye kaşe = usul
+  hatası (uyarı, normal uyarı/ceza kuralıyla). Zıt kaşe sonradan basılamaz.
+- İNCELE açıksa GEÇME kaşesi yine işaretli tutarsızlık ister.
+- İleride (Fikir 2, onay bekliyor): geçen kamyon/tıra numaralı gümrük mührü (plomba) takma.

@@ -3,7 +3,10 @@ extends Panel
 ## Alt satır: sol altta **belge tepsisi**, sağ altta **İşlem Alanı**. Araç durunca belgeler (Giriş İzni, Konşimento +
 ## o günün kurallarına göre Kurallar, Ruhsat, Tartı Fişi, X-Ray) tepsiye kayarak gelir; oyuncu belgeleri fareyle
 ## sürükleyip İşlem Alanı'nda açar (DocumentDesk). İNCELE yalnızca İşlem Alanı'ndaki (açık) belgelerin alanlarıyla
-## çalışır. GEÇ / GEÇME / İNCELE / TARA düğmeleri İşlem Alanı'nın sağ kenarındadır. Bildirimler, Gümrük Bülteni,
+## çalışır. Karar KAŞEYLE verilir: masanın sağ kenarında iki kaşe nesnesi (GEÇ / GEÇME, StampTool) durur; oyuncu
+## kaşeyi sürükleyip açık bir belgenin üstüne bırakır. Hangi belgelere kaşe basılacağı StampRules'tadır; ilk kaşe
+## kararı belirler, gereken tüm belgeler kaşelenince `decision_made` gider. İNCELE / TARA düğmeleri de sağ
+## kenardadır. Bildirimler, Gümrük Bülteni,
 ## gün sonu özeti ve oyun sonu ekranı da burada. Oyun mantığını bilmez: karar sinyal olarak yukarı gider.
 ## İnceleme durumu InspectOverlay'dedir (alan hedefleri, işaretler, çizgi).
 ##
@@ -16,6 +19,7 @@ signal decision_made(pass_it: bool, marked_reason: String)
 signal restart_requested
 signal shift_started  # Gümrük Bülteni'ndeki "Mesaiye başla"
 signal buy_inspect_requested  # gün sonu özetindeki "İNCELE satın al"
+signal procedure_error(doc_kind: String)  # gerekmeyen belgeye kaşe basıldı (usul hatası; ceza main/DayState'te)
 
 const COLOR_BG := Color(0.20, 0.22, 0.24)
 const COLOR_TRAY := Color(0.76, 0.58, 0.38)
@@ -30,6 +34,8 @@ const DESK_RECT := Rect2(608, 0, 1312, 760)     # büyük masa (İşlem Alanı)
 const COUNTER_RECT := Rect2(0, 520, 608, 240)   # tezgâh: kapalı belgelerin geldiği yer (ekranda y 840..1080)
 const BUTTON_X := 1676.0
 const BUTTON_W := 228.0
+const STAMP_POS_PASS := Vector2(1690, 30)       # kaşe nesnelerinin masadaki yerleri (altlarında GEÇ / GEÇME etiketi)
+const STAMP_POS_REJECT := Vector2(1810, 30)
 const DOC_OPTS := {"inline": true, "value_size": 30, "caption_size": 20, "title_size": 26}
 const RULES_OPTS := {"inline": false, "value_size": 22, "caption_size": 20, "title_size": 26}
 
@@ -43,8 +49,8 @@ var desk: DocumentDesk
 var tray_panel: Panel
 var desk_panel: Panel
 var tray_hint: Label
-var pass_button: Button
-var reject_button: Button
+var pass_stamp: StampTool       # masadaki yeşil GEÇ kaşesi
+var reject_stamp: StampTool     # masadaki kırmızı GEÇME kaşesi
 var inspect_button: Button
 var scan_button: Button
 var message_panel: Panel
@@ -75,6 +81,12 @@ var _day_number := 1
 var _scan_done := false
 var inspect_unlocked := true  # İNCELE satın alındı mı (main her günde CareerState'ten verir)
 var _case: VehicleCase
+var _decision_set := false         # ilk kaşe basıldı mı (karar kilitlendi)
+var _decision_pass := false
+var _marked_reason := ""           # GEÇME kararı kilitlenirken işaretli neden
+var _stamped: Dictionary = {}      # kaşelenen gerekli belge kimlikleri
+var _decision_done := false        # karar tamamlandı, decision_made gönderildi
+var _required: Array[String] = []  # bu araçta kaşelenecek belgeler (StampRules)
 
 
 func _init() -> void:
@@ -108,13 +120,6 @@ func _init() -> void:
 		desk_ground.position = DESK_RECT.position
 		add_child(desk_ground)
 	desk_panel = _zone_panel("DeskPanel", DESK_RECT.position, DESK_RECT.size, COLOR_DESK, "ui/desk_edge", desk_ground == null)
-
-	pass_button = _action_button("GEÇ", COLOR_PASS, Vector2(BUTTON_X, 44), Vector2(BUTTON_W, 100), 46)
-	pass_button.name = "PassButton"
-	pass_button.pressed.connect(_on_stamp.bind(true))
-	reject_button = _action_button("GEÇME", COLOR_REJECT, Vector2(BUTTON_X, 154), Vector2(BUTTON_W, 100), 46)
-	reject_button.name = "RejectButton"
-	reject_button.pressed.connect(_on_stamp.bind(false))
 
 	inspect_button = _inspect_button()
 	inspect_button.position = Vector2(BUTTON_X, 264)
@@ -168,6 +173,15 @@ func _init() -> void:
 	inspect.flags_changed.connect(_refresh_stamps)
 	add_child(inspect)
 
+	# Kaşe nesneleri: belgelerin (desk) üstünde; sürüklenirken en öne gelir
+	pass_stamp = StampTool.new(true)
+	reject_stamp = StampTool.new(false)
+	for tool in [pass_stamp, reject_stamp]:
+		add_child(tool)
+		tool.released.connect(_on_stamp_released)
+	pass_stamp.place_at(STAMP_POS_PASS)
+	reject_stamp.place_at(STAMP_POS_REJECT)
+
 	set_stamps_enabled(false)
 	configure_day(GameData.MVP_RULES, 1)
 	_build_summary()
@@ -210,6 +224,8 @@ func show_case(c: VehicleCase, rules: Array = VehicleCase.ALL_REASONS, today: St
 	inspect.rules = rules
 	inspect.today = today
 	_scan_done = false
+	_reset_stamp_session()
+	_required = StampRules.required_docs(_day_number, c.vehicle_type, _has_rule(VehicleCase.REASON_WEIGHT))
 	var present: Array = []
 
 	var permit_rows := [
@@ -242,6 +258,8 @@ func show_case(c: VehicleCase, rules: Array = VehicleCase.ALL_REASONS, today: St
 			rule_rows.append(["Yasaklı yükler:", _banned_text(), RuleChecker.FIELD_RULES_BANNED])
 		if _has_rule(VehicleCase.REASON_WEIGHT):
 			rule_rows.append(["Ağırlık toleransı: %%%d" % roundi(GameData.WEIGHT_TOLERANCE * 100.0), ""])
+		for line in StampRules.booklet_lines(_day_number):
+			rule_rows.append([line, ""])
 		rules_card.setup("KURALLAR", rule_rows, RULES_OPTS)
 		present.append(rules_card)
 
@@ -273,6 +291,7 @@ func show_case(c: VehicleCase, rules: Array = VehicleCase.ALL_REASONS, today: St
 
 	desk.present(present)
 	_update_tray_hint()
+	_refresh_stamps()
 
 
 ## X-Ray taraması: kart tepsiye gelir; İşlem Alanı'na açılınca içeriği İNCELE hedefi olur.
@@ -307,6 +326,8 @@ func unregister_scene_target(field: String) -> void:
 
 func clear_cards() -> void:
 	_scan_done = false
+	_reset_stamp_session()
+	_required = []
 	_case = null
 	desk.dismiss_all()
 	for card in desk.cards:
@@ -344,11 +365,11 @@ func set_stamps_enabled(enabled: bool) -> void:
 	_refresh_stamps()
 
 
-## GEÇ: araç dururken hep aktif. GEÇME: yalnız en az bir tutarsızlık işaretliyse.
+## Kaşelerin ve düğmelerin durumu. GEÇ kaşesi: araç dururken aktif. GEÇME kaşesi: İNCELE açıksa en az bir işaretli
+## tutarsızlık ister (kilitliyken doğrudan). İlk kaşeden sonra zıt renk söner.
 func _refresh_stamps() -> void:
-	pass_button.disabled = not _stamps_enabled
-	# İNCELE kilitliyken GEÇME doğrudan verilir; açıkken işaretli tutarsızlık ister.
-	reject_button.disabled = not (_stamps_enabled and (not inspect_unlocked or inspect.has_flags()))
+	pass_stamp.enabled = can_stamp(true)
+	reject_stamp.enabled = can_stamp(false)
 	inspect_button.disabled = not (_stamps_enabled and inspect_unlocked)
 	scan_button.disabled = not _stamps_enabled or _scan_done
 	scan_button.text = "TARANDI" if _scan_done else "TARA"
@@ -544,10 +565,122 @@ func is_end_visible() -> bool:
 	return end_overlay.visible
 
 
-func _on_stamp(pass_it: bool) -> void:
+# ---------------------------------------------------------------- Kaşe (karar)
+
+func _reset_stamp_session() -> void:
+	_decision_set = false
+	_decision_done = false
+	_decision_pass = false
+	_marked_reason = ""
+	_stamped = {}
+
+
+## Bu araçta kaşelenmesi gereken belge kimlikleri ("permit" / "bill" / "slip"); araç yokken boş.
+func required_docs() -> Array[String]:
+	return _required
+
+
+## Bu renkte kaşe şu an basılabilir mi? (araç dururken, bülten/özet kapalıyken; karar kilitliyse yalnız aynı renk;
+## GEÇME: İNCELE açıkken ilk kaşe için işaretli tutarsızlık gerekir.)
+func can_stamp(pass_it: bool) -> bool:
+	if not _stamps_enabled:
+		return false
+	if _decision_set:
+		return _decision_pass == pass_it
+	return pass_it or not inspect_unlocked or inspect.has_flags()
+
+
+## Karar verildi mi (ilk kaşe basıldı) ve hangi yönde.
+func is_decision_locked() -> bool:
+	return _decision_set
+
+
+func locked_decision_pass() -> bool:
+	return _decision_pass
+
+
+## Masada herhangi bir belgede kaşe izi var mı (main: karar sonrası belgeleri kısa süre masada tutmak için).
+func has_any_stamp() -> bool:
+	for c in desk.cards:
+		if c.has_stamp():
+			return true
+	return false
+
+
+## Oyuncunun kaşeyi bıraktığı noktaya (WorkArea yerel koordinatı) en üstteki AÇIK belgeye kaşe basar.
+## Boş masa / kapalı belge / pencere: hiçbir şey olmaz (false).
+func stamp_at(point: Vector2, pass_it: bool) -> bool:
+	var kids := desk.get_children()
+	for i in range(kids.size() - 1, -1, -1):
+		var card := kids[i] as DocumentCard
+		if card != null and card.visible and card.is_open and Rect2(card.position, card.size).has_point(point):
+			return stamp_card(card, pass_it, point)
+	return false
+
+
+## Kartı kaşeler (sürükle-bırakla aynı yol). pos: WorkArea yerel koordinatında basma noktası (null = varsayılan nokta).
+## Basıldıysa true. Reddedilir: kaşe pasif, kart kapalı/görünmez, kartta zaten kaşe var, zıt karar kilitli.
+func stamp_card(card: DocumentCard, pass_it: bool, pos: Variant = null) -> bool:
+	if card == null or not card.visible or not card.is_open or card.has_stamp() or not can_stamp(pass_it):
+		return false
+	var local: Variant = null if pos == null else (pos as Vector2) - card.position
+	if not card.show_stamp(pass_it, local):
+		return false
 	Sfx.play("stamp_pass" if pass_it else "stamp_reject")
-	permit_card.show_stamp(pass_it)  # Giriş İzni masada açıksa kaşe basılır
-	decision_made.emit(pass_it, "" if pass_it else inspect.marked_reason())
+	if not _decision_set:
+		_decision_set = true
+		_decision_pass = pass_it
+		_marked_reason = "" if pass_it else inspect.marked_reason()
+	var kind := _doc_id(card)
+	if kind in _required:
+		_stamped[kind] = true
+	else:
+		procedure_error.emit(kind)
+	_refresh_stamps()
+	if not _decision_done and _required.size() > 0 and _stamped.size() >= _required.size():
+		_decision_done = true
+		var reason := _marked_reason
+		if not _decision_pass and inspect.marked_reason() != "":
+			reason = inspect.marked_reason()
+		decision_made.emit(_decision_pass, "" if _decision_pass else reason)
+	return true
+
+
+## Kolaylık (testler/kısayol): gerekli belgeleri masaya açıp hepsini aynı kararla kaşeler. Karar tamamlandıysa true.
+func decide_by_stamps(pass_it: bool) -> bool:
+	if _required.is_empty():
+		return false
+	for card in required_cards():
+		if card.visible and not card.is_open:
+			desk.move_to_desk(card)
+	for card in required_cards():
+		stamp_card(card, pass_it)
+	return _decision_set and _stamped.size() >= _required.size()
+
+
+## Gerekli belgelerin kartları.
+func required_cards() -> Array[DocumentCard]:
+	var out: Array[DocumentCard] = []
+	for id in _required:
+		out.append(card_for(id))
+	return out
+
+
+func card_for(doc_id: String) -> DocumentCard:
+	match doc_id:
+		StampRules.PERMIT: return permit_card
+		StampRules.BILL: return bill_card
+		StampRules.SLIP: return slip_card
+	return null
+
+
+func _doc_id(card: DocumentCard) -> String:
+	return card.kind
+
+
+## Kaşe nesnesi bırakıldı: lastik yüzün altındaki belgeye basılır (yoksa hiçbir şey olmaz; kaşe yine yerine döner).
+func _on_stamp_released(tool: StampTool) -> void:
+	stamp_at(tool.face_point(), tool.pass_it)
 
 
 # ---------------------------------------------------------------- Kurulum yardımcıları

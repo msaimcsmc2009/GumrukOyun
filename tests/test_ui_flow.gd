@@ -94,7 +94,8 @@ func test_scan_closes_on_next_vehicle() -> void:
 	_begin_shift_and_arrive(main)
 	main.work_area.scan()
 	assert_true(main.work_area.is_scanned())
-	main.work_area.pass_button.pressed.emit()
+	main.work_area.decide_by_stamps(true)
+	flush_stamp_hold(main)
 	assert_false(main.work_area.xray_card.visible, "karar sonrası X-Ray kartı kapanır")
 	assert_false(main.work_area.is_scanned())
 	_free_main(main)
@@ -106,7 +107,7 @@ func _decide_correctly(main: Control) -> void:
 	var c: VehicleCase = main.day.current_case()
 	var verdict := RuleChecker.evaluate(c, main.day.today, main.day.rules)
 	if verdict["pass"]:
-		wa.pass_button.pressed.emit()
+		wa.decide_by_stamps(true)
 		return
 	var reason: String = verdict["reasons"][0]
 	if reason == VehicleCase.REASON_HIDDEN:
@@ -120,7 +121,7 @@ func _decide_correctly(main: Control) -> void:
 			if wa.inspect.has_flags():
 				break
 	assert_true(wa.inspect.has_flags(), "neden %s işaretlenebilmeli" % reason)
-	wa.reject_button.pressed.emit()
+	wa.decide_by_stamps(false)
 
 
 func test_full_career_via_ui() -> void:
@@ -183,7 +184,8 @@ func test_documents_arrive_in_tray_closed() -> void:
 	assert_false(wa.tray_hint.visible, "belge varken 'Dosyalar gelecek' gizli")
 	assert_false(wa.slip_card.visible, "ağırlık kuralı yok: Tartı Fişi gelmez")
 	assert_eq(_targets(main).size(), 0, "tepsideki belge alanları hedef değil")
-	main.work_area.pass_button.pressed.emit()
+	main.work_area.decide_by_stamps(true)
+	flush_stamp_hold(main)
 	assert_eq(wa.desk.present_count(), 0, "karar sonrası belgeler temizlenir")
 	assert_true(wa.tray_hint.visible)
 	_free_main(main)
@@ -253,10 +255,10 @@ func test_return_to_tray_removes_flags() -> void:
 	wa.inspect.click_field(RuleChecker.FIELD_PERMIT_PLATE)
 	wa.inspect.click_field(RuleChecker.FIELD_BILL_PLATE)
 	assert_true(wa.inspect.has_flags())
-	assert_false(wa.reject_button.disabled)
+	assert_true(wa.reject_stamp.enabled)
 	wa.desk.move_to_tray(wa.bill_card)
 	assert_false(wa.inspect.has_flags(), "belge tepsiye dönünce o alana bağlı işaret silinir")
-	assert_true(wa.reject_button.disabled)
+	assert_false(wa.reject_stamp.enabled)
 	_free_main(main)
 
 
@@ -317,7 +319,7 @@ func test_vehicle_exit_directions_and_window_clip() -> void:
 	assert_true(main.vehicle.position.x <= 0.0 and main.vehicle.position.x + main.vehicle.size.x >= main.WINDOW_SIZE.x, "yakın plan: araç durunca pencereyi doldurur")
 	var stop_x: float = main.vehicle.position.x
 	# GEÇ: araç sağa doğru gider
-	main.work_area.pass_button.pressed.emit()
+	main.work_area.decide_by_stamps(true)
 	main._tween.custom_step(main.VEHICLE_PASS_SECONDS * 0.8)
 	assert_true(main.vehicle.position.x > stop_x, "GEÇ aracı sağa gider")
 	_free_main(main)
@@ -332,7 +334,7 @@ func test_vehicle_exit_directions_and_window_clip() -> void:
 	m2.work_area.inspect.click_field(RuleChecker.FIELD_PERMIT_PLATE)
 	m2.work_area.inspect.click_field(RuleChecker.FIELD_BILL_PLATE)
 	var stop2: float = m2.vehicle.position.x
-	m2.work_area.reject_button.pressed.emit()
+	m2.work_area.decide_by_stamps(false)
 	m2._tween.custom_step(m2.VEHICLE_LEAVE_SECONDS * 0.8)
 	assert_true(m2.vehicle.position.x < stop2, "GEÇME aracı sola geri döner")
 	_free_main(m2)

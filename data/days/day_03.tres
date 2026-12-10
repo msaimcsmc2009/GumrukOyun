@@ -8,4 +8,8 @@ day_number = 3
 rules = Array[String](["plate_mismatch", "expired_permit", "banned_cargo"])
 new_rule = "banned_cargo"
 bulletin_title = "Gümrük Bülteni - 3. Gün"
-bulletin_text = "Yeni kural: Silah, uyuşturucu, kaçak sigara ve tehlikeli atık yasaklı yüktür. Konşimentoda bunlardan birini beyan eden araç geçemez."
+bulletin_text = "Yeni kural: Silah, uyuşturucu, kaçak sigara ve tehlikeli atık yasaklı yüktür. Konşimentoda bunlardan birini beyan eden araç geçemez.
+
+Kaşe: Araba Giriş İzni'ne, Kamyon ve Tır Konşimento'ya."
+stamp_by_type = true
+stamp_slip = false

@@ -18,6 +18,7 @@ var penalty_total: int = 0  # kesilen toplam ceza (₺)
 var mistakes: Array[Dictionary] = []  # {plate, vehicle_type, decision_pass, expected_pass, reasons, marked_reason, penalty, reason_text, text}
 var finished: bool = false
 var finish_cause: String = ""
+var _procedure_error_index: int = -1  # usul hatası cezası son uygulandığı araç (araç başına en fazla bir)
 
 
 ## Yeni gün başlatır. seed_value < 0 ise rastgele. cases_override verilirse onları kullanır (test için).
@@ -39,6 +40,7 @@ func start(seed_value: int = -1, cases_override: Array[VehicleCase] = [], p_rule
 	mistakes = []
 	finished = false
 	finish_cause = ""
+	_procedure_error_index = -1
 
 
 func total_vehicles() -> int:
@@ -138,6 +140,33 @@ func submit_decision(pass_it: bool, marked_reason: String = "") -> Dictionary:
 		"warning": not is_correct, "warning_number": warning_number, "penalty": penalty,
 		"marked_reason": marked_reason,
 	}
+
+
+## Usul hatası (gerekmeyen belgeye kaşe): uyarı sayacına işler, normal uyarı/ceza kuralıyla (ilk
+## FREE_WARNINGS_PER_DAY cezasız). Aynı araçta en fazla BİR usul hatası cezalandırılır (kaşe spam'ine karşı);
+## sonrakiler {"applied": false}. Karar doğruluğunu ve wrong_count'u etkilemez.
+## Dönüş: {applied, warning, message, warning_number, penalty}
+func procedure_error(text: String) -> Dictionary:
+	var c := current_case()
+	if c == null or _procedure_error_index == index:
+		return {"applied": false, "warning": false, "message": "", "warning_number": 0, "penalty": 0}
+	_procedure_error_index = index
+	warning_count += 1
+	var penalty := 0
+	var message := ""
+	if warning_count > GameData.FREE_WARNINGS_PER_DAY:
+		penalty = GameData.WARNING_PENALTY
+		money -= penalty
+		penalty_total += penalty
+		message = "%s (−%d ₺)" % [text, penalty]
+	else:
+		message = "%s (%d/%d ücretsiz uyarı)" % [text, warning_count, GameData.FREE_WARNINGS_PER_DAY]
+	mistakes.append({
+		"plate": c.permit_plate, "vehicle_type": c.vehicle_type, "decision_pass": false, "expected_pass": false,
+		"reasons": [], "marked_reason": "", "penalty": penalty, "reason_text": text, "text": message,
+		"procedure": true,
+	})
+	return {"applied": true, "warning": true, "message": message, "warning_number": warning_count, "penalty": penalty}
 
 
 func _finish(cause: String) -> void:

@@ -8,4 +8,8 @@ day_number = 6
 rules = Array[String](["plate_mismatch", "expired_permit", "banned_cargo", "weight_tolerance", "hidden_contraband", "seal_mismatch"])
 new_rule = "seal_mismatch"
 bulletin_title = "Gümrük Bülteni - 6. Gün"
-bulletin_text = "Yeni kural: Konşimentodaki mühür numarası, konteynerin üstündeki mühür etiketiyle aynı olmalıdır. Farklıysa araç geçemez."
+bulletin_text = "Yeni kural: Konşimentodaki mühür numarası, konteynerin üstündeki mühür etiketiyle aynı olmalıdır. Farklıysa araç geçemez.
+
+Kaşe: Araba Giriş İzni'ne, Kamyon ve Tır Konşimento'ya; ayrıca Tartı Fişi."
+stamp_by_type = true
+stamp_slip = true

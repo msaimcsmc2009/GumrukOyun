@@ -7,6 +7,8 @@ extends Resource
 @export var new_rule: String = ""  ## o gün eklenen neden kodu (1. günde plaka)
 @export var bulletin_title: String = ""
 @export_multiline var bulletin_text: String = ""
+@export var stamp_by_type: bool = false  ## Kamyon/Tır'da Giriş İzni yerine Konşimento kaşelenir
+@export var stamp_slip: bool = false  ## Tartı Fişi de kaşelenir
 
 
 ## res://data/days/day_NN.tres dosyasını yükler; yoksa null.

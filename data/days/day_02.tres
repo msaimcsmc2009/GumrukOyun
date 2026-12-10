@@ -8,4 +8,8 @@ day_number = 2
 rules = Array[String](["plate_mismatch", "expired_permit"])
 new_rule = "expired_permit"
 bulletin_title = "Gümrük Bülteni - 2. Gün"
-bulletin_text = "Yeni kural: Giriş İzninin geçerlilik tarihi bugünün tarihinden önceyse izin süresi dolmuştur. Süresi dolmuş izinle gelen araçlar geçemez."
+bulletin_text = "Yeni kural: Giriş İzninin geçerlilik tarihi bugünün tarihinden önceyse izin süresi dolmuştur. Süresi dolmuş izinle gelen araçlar geçemez.
+
+Kamyon ve Tır'larda kaşe Giriş İzni'ne değil Konşimento'ya basılır. Arabalarda Giriş İzni kaşelenir."
+stamp_by_type = true
+stamp_slip = false
