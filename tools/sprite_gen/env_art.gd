@@ -28,6 +28,8 @@ static func generate() -> void:
 	D.save(_close_hills(), "env/close_hills")
 	D.save(_close_road(), "env/close_road")
 	D.save(_platform(), "env/scale_platform")
+	D.save(_window_glass(), "ui/window_glass")
+	D.save(_counter_ledge(), "ui/counter_ledge")
 	D.save(_glass_overlay(), "ui/glass_overlay")
 	D.save(_yard_bg(), "yard/bg")
 	for i in BARRIER_FRAMES:
@@ -298,4 +300,72 @@ static func _lamp(green: bool, on: bool) -> Image:
 		for k in 7:
 			D.px(img, 2 + k, 2 + k, col)
 			D.px(img, 8 - k, 2 + k, col)
+	return img
+
+
+# ---------------------------------------------------------------- Gişe: sol pencere camı ve belge geçiş tezgâhı
+
+## Sol pencere camı (168x115 = 672x460): hafif cam tonu + iki grup yansıma şeridi.
+static func _window_glass() -> Image:
+	var w := 168
+	var h := 115
+	var img := D.new_img(w, h)
+	D.rect(img, 0, 0, w, h, Pal.BLUE, 0.08)
+	for g in [[26, 3], [104, 3]]:
+		for i in int(g[1]):
+			var x0: int = g[0] + i * 11
+			var sw := 2 + (i % 2) * 2
+			var y0 := 20 + (i % 2) * 6
+			var y1 := 92 - (i % 2) * 8
+			for y in range(y0, y1):
+				D.rect(img, x0 + (y1 - y) * 6 / 10, y, sw, 1, Pal.WHITE, 0.20)
+	return img
+
+
+## Camın altındaki tezgâh kenarı (168x20 = 672x80): ahşap dudak, metal ön plaka, belge geçiş yuvası (x 28..140),
+## solda konuşma ızgarası, sağda pirinç plaka. Belgeler yuvanın altından (plakanın alt kenarından) tezgâha kayar.
+static func _counter_ledge() -> Image:
+	var w := 168
+	var h := 20
+	var img := D.new_img(w, h)
+	# ahşap dudak (pencere çerçevesinin devamı)
+	D.hline(img, 0, 0, w, Pal.BLACK)
+	D.hline(img, 0, 1, w, Pal.BROWN_LIGHT)
+	D.hline(img, 0, 2, w, Pal.BROWN)
+	# metal ön plaka
+	D.hline(img, 0, 3, w, Pal.GRAY_LIGHT)
+	D.hline(img, 0, 4, w, Pal.GRAY)
+	D.rect(img, 0, 5, w, 12, Pal.SLATE)
+	D.hline(img, 0, 5, w, Pal.GRAY)
+	D.hline(img, 0, 16, w, Pal.SLATE_DARK)
+	D.hline(img, 0, 17, w, Pal.NAVY)
+	D.hline(img, 0, 18, w, Pal.BLACK)
+	D.vline(img, 0, 3, 16, Pal.BLACK)
+	D.vline(img, w - 1, 3, 16, Pal.BLACK)
+	for sx in [24, 144]:
+		D.vline(img, sx, 5, 11, Pal.SLATE_DARK)
+		D.vline(img, sx + 1, 5, 11, Pal.GRAY)
+	# belge geçiş yuvası
+	D.rect(img, 27, 9, 114, 8, Pal.GRAY_LIGHT)
+	D.rect(img, 28, 10, 112, 6, Pal.BLACK)
+	D.hline(img, 28, 10, 112, Pal.NAVY)
+	D.hline(img, 27, 16, 114, Pal.GRAY)
+	# konuşma ızgarası
+	D.disc(img, 13.5, 11.0, 6.0, Pal.GRAY)
+	D.disc(img, 13.5, 11.0, 5.0, Pal.SLATE_DARK)
+	for y in range(7, 16):
+		for x in range(8, 20):
+			if (x + y) % 2 == 0 and (x - 13.5) * (x - 13.5) + (y - 11.0) * (y - 11.0) < 20.0:
+				D.px(img, x, y, Pal.BLACK)
+	# pirinç plaka
+	D.rect(img, 147, 7, 16, 9, Pal.AMBER)
+	D.hline(img, 147, 7, 16, Pal.YELLOW)
+	D.hline(img, 147, 15, 16, Pal.BROWN)
+	D.hline(img, 150, 10, 10, Pal.BROWN)
+	D.hline(img, 150, 12, 7, Pal.BROWN)
+	# perçinler
+	for p in [[3, 6], [164, 6], [3, 15], [164, 15]]:
+		D.px(img, p[0], p[1], Pal.GRAY_LIGHT)
+	# tezgâha düşen gölge (yarı saydam)
+	D.rect(img, 1, 19, w - 2, 1, Pal.BLACK, 0.35)
 	return img

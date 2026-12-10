@@ -11,6 +11,18 @@ Kayıt şablonu:
 - **Notlar:** (varsa) önemli kararlar
 -->
 
+## 2026-12-10 — Sol sütun: gişe camı + belge yuvası + tezgâh
+- **Özet:** Kullanıcı PP'nin belge gelen bölümünü referans gösterdi (fikir alındı, kopyalanmadı). Sol sütun tek parça gişe:
+  üstte cam (yeni `WindowGlass`: ton + yansıma) arkasında yanaşmış araç; ortada `CounterLedge` (ahşap dudak, metal plaka,
+  belge yuvası, konuşma ızgarası, pirinç plaka) eski kalın ayrımın yerine; altta ahşap tahtalı tezgâh (eski "Belge
+  Tepsisi" başlığı kalktı, ipucu küçük "belge bekleniyor"). Belgeler artık tezgâh kenarının arkasından çıkıp yerine
+  kayıyor (`DocumentDesk.emerge_y`). Sürükle-bırak aynı. 163/163 test (2 yeni, `tests/test_counter.gd`).
+- **Değişen dosyalar:** `scripts/ui/{main,work_area,document_desk}.gd`, `tools/sprite_gen/{env_art,ui_art}.gd`,
+  `assets/generated/ui/{counter_ledge,window_glass,table}.png`, `tests/test_counter.gd`
+- **Notlar:** Belgeler yuvanın içinden değil plakanın alt kenarından çıkıyor; sürüklenen belge kenarın üstüne gelirse
+  yarısı plakanın arkasında kalıyor; `ui/tray.png` artık kullanılmıyor. Godot editörü `backloglog.md` girintilerini
+  yine sekmeye çevirdi, geri alındı.
+
 ## 2026-12-10 — Gümrük sahası: yakın plan araç + gümrük arka planı
 - **Özet:** Kullanıcı isteği: otoban yerine gümrük görünümü, araç kabine yanaşmış yakın plan (sürücü yok). Sol pencere:
   araba/kamyon/tır kabin-kapı yakın plan sprite'ları (cam karanlık), mühür etiketi görünür/tıklanır, zeminde okunur

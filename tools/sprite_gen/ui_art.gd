@@ -48,20 +48,17 @@ static func generate() -> void:
 	D.save(_stamp("reject", true), "ui/stamp_reject_ink")
 
 
-## Ahşap masa döşemesi: iki sıra tahta, 32x16.
+## Ahşap masa/tezgâh döşemesi: yatay tahtalar (her biri 8 satır), seyrek uzun damar çizgileri, tahta araları koyu. 64x16.
 static func _table() -> Image:
-	var img := D.new_img(32, 16)
-	D.rect(img, 0, 0, 32, 16, Pal.BROWN)
-	for i in 40:
-		var x := D.hash2(i, 1, 21, 32)
-		var y := D.hash2(i, 2, 22, 16)
-		D.rect(img, x, y, 3, 1, Pal.BROWN_LIGHT if i % 2 == 0 else Pal.BROWN_DARK)
-	D.hline(img, 0, 7, 32, Pal.BROWN_DARK)
-	D.hline(img, 0, 15, 32, Pal.BROWN_DARK)
-	D.vline(img, 10, 0, 7, Pal.BROWN_DARK)
-	D.vline(img, 24, 8, 7, Pal.BROWN_DARK)
-	D.hline(img, 0, 0, 32, Pal.BROWN_LIGHT)
-	D.hline(img, 0, 8, 32, Pal.BROWN_LIGHT)
+	var img := D.new_img(64, 16)
+	D.rect(img, 0, 0, 64, 16, Pal.BROWN)
+	for i in 10:
+		var x := D.hash2(i, 1, 21, 56)
+		var y := D.hash2(i, 2, 22, 7) + (i % 2) * 8
+		D.rect(img, x, y, 6 + D.hash2(i, 3, 23, 6), 1, Pal.BROWN_LIGHT if i % 3 else Pal.BROWN_DARK)
+	for y in [0, 8]:
+		D.hline(img, 0, y, 64, Pal.BROWN_DARK)
+		D.hline(img, 0, y + 1, 64, Pal.BROWN_LIGHT)
 	return img
 
 

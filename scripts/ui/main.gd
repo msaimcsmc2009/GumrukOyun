@@ -20,6 +20,7 @@ const SCREEN := Vector2(1920, 1080)
 const WINDOW_SIZE := Vector2(672, 460)        # sol üst bölme: pencere (aracın durduğu yer)
 const YARD_POS := Vector2(672, 0)              # sağ üst cam arkası: gümrük sahası (YardView)
 const WORK_Y := 460.0                         # alt satırın üst kenarı
+const COUNTER_Y := 432.0                       # tezgâh kenarının (belge yuvası) üst kenarı; 80 px yüksek, alt kenarı 512
 const FRAME_WIDTH := 16.0                     # pencere çerçevesi kalınlığı (4 mantıksal piksel)
 const GROUND_Y := 392.0                       # platform üst yüzeyi (araç tekerlekleri buraya basar)
 const PLATFORM_HEIGHT := 16.0
@@ -69,6 +70,7 @@ func _ready() -> void:
 	_build_yard()
 	_build_glass()
 	_build_work_area()
+	_build_counter()
 	career.new_game()
 	_start_day()
 
@@ -250,6 +252,10 @@ func _build_window() -> void:
 	_env_layer("Road", "env/close_road", Vector2(0, GROUND_Y), Vector2(WINDOW_SIZE.x, WINDOW_SIZE.y - GROUND_Y), COLOR_ROAD)
 	_build_scale()
 	_build_vehicle()
+	var window_glass := Art.sprite("ui/window_glass", "WindowGlass")
+	if window_glass != null:
+		window_glass.size = WINDOW_SIZE
+		scene_root.add_child(window_glass)
 
 	# Çerçeve: araç pencerenin dışına taşmaz, kenarlar çerçevenin altında kalır
 	var frame := Panel.new()
@@ -276,6 +282,16 @@ func _env_layer(node_name: String, art_id: String, pos: Vector2, sz: Vector2, fa
 	s.position = pos
 	s.size = sz
 	scene_root.add_child(s)
+
+
+## Gişe tezgâhı: camın altındaki metal kenar + belge geçiş yuvası. Sol üst pencere ile sol alt tezgâhı tek parça gişe yapar;
+## belgeler bu kenarın altından tezgâha çıkar (DocumentDesk.emerge_y). Fareyi engellemez.
+func _build_counter() -> void:
+	var ledge := Art.sprite("ui/counter_ledge", "CounterLedge")
+	if ledge == null:
+		return
+	ledge.position = Vector2(0, COUNTER_Y)
+	add_child(ledge)
 
 
 ## Gümrük sahası: sağ üst camın arkasında (kanopi, bariyer, kuyruk). Cam (BoothGlass) bunun üstüne çizilir.

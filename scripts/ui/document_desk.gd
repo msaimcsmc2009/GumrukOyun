@@ -12,6 +12,7 @@ const SLOT_GAP := 18.0
 const SLIDE_SECONDS := 0.35
 const SLIDE_STAGGER := 0.12
 
+var emerge_y := 52.0                               # tezgâh kenarının alt çizgisi: belgeler buradan (yuvadan) çıkıp tezgâha kayar
 var tray_rect := Rect2(0, 0, 672, 620)           # tepsi bölgesi (bırakınca kapanır)
 var desk_zone := Rect2(672, 0, 1248, 560)         # İşlem Alanı bölgesi (bırakınca açılır)
 var docs_rect := Rect2(690, 44, 970, 470)         # açık kartların tamamen içinde kalacağı alan
@@ -64,7 +65,7 @@ func present_count() -> int:
 
 # ---------------------------------------------------------------- Tepsiye gelme / temizleme
 
-## Kartları tepsiye getirir: soldan kayarak, sırayla. Zaten görünür olanlar yerinde kalır.
+## Kartları tezgâha getirir: yuvadan (tezgâh kenarının altından) çıkıp yerine kayarak, sırayla. Zaten görünür olanlar yerinde kalır.
 func present(list: Array, animate: bool = true) -> void:
 	var i := 0
 	for c in list:
@@ -75,7 +76,7 @@ func present(list: Array, animate: bool = true) -> void:
 		card.set_open(false)
 		var slot := _slot_position(card)
 		if animate:
-			card.position = Vector2(-card.size.x - 40.0, slot.y)
+			card.position = Vector2(slot.x, emerge_y - card.size.y)  # yuvanın arkasında gizli başlar
 			_slide(card, slot, i * SLIDE_STAGGER)
 		else:
 			card.position = slot

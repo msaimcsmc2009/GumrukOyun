@@ -83,9 +83,8 @@ func _init() -> void:
 		add_child(table)
 
 	# Sol alt: belge tepsisi; sağ alt: İşlem Alanı
-	tray_panel = _zone_panel("TrayPanel", Vector2(6, 6), Vector2(TRAY_WIDTH - 12, 608), COLOR_TRAY, "ui/tray")
-	_label_on(tray_panel, "TrayTitle", "BELGE TEPSİSİ", 26, Color(0.85, 0.75, 0.60), Vector2(30, 22))
-	tray_hint = _label_on(tray_panel, "TrayHint", "Dosyalar gelecek", 30, Color(0.85, 0.75, 0.60, 0.45), Vector2(0, 280))
+	tray_panel = _zone_panel("TrayPanel", Vector2(6, 6), Vector2(TRAY_WIDTH - 12, 608), COLOR_TRAY, "ui/tray_frame")
+	tray_hint = _label_on(tray_panel, "TrayHint", "belge bekleniyor", 22, Color(0.85, 0.75, 0.60, 0.30), Vector2(0, 280))
 	tray_hint.size = Vector2(TRAY_WIDTH - 12, 40)
 	tray_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desk_panel = _zone_panel("DeskPanel", Vector2(TRAY_WIDTH, 6), Vector2(1920 - TRAY_WIDTH - 6, 608), COLOR_DESK, "ui/desk_mat")
@@ -545,7 +544,8 @@ func _zone_panel(node_name: String, pos: Vector2, sz: Vector2, color: Color, art
 	p.position = pos
 	p.size = sz
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb: StyleBox = Art.box(art_id, 16.0) if art_id != "" else null
+	var frame_only := art_id == "ui/tray_frame"  # tezgâh: yalnız ahşap kenar, içi masa dokusu (tahtalar) görünür
+	var sb: StyleBox = Art.box("ui/frame_wood" if frame_only else art_id, 16.0, not frame_only) if art_id != "" else null
 	if sb == null:
 		var flat := StyleBoxFlat.new()
 		flat.bg_color = color
