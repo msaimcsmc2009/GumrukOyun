@@ -70,9 +70,10 @@ istenirse değişir.
   geniş; üst satır 460 px, alt satır 620 px (1920×1080).
   - **Sol üst: dış görünüm / pencere.** Kırpan bir çerçeve içinde araç soldan gelir ve **tartı platformunun**
     üstünde durur (platform her gün çizilir; ağırlık kuralı yoksa yalnız zemin gibi durur, kuralla birlikte "TARTI"
-    yazısı çıkar). **GEÇ: araç sağa gidip pencereden çıkar; GEÇME: araç geldiği yere, sola geri döner.**
-  - **Sağ üst: kulübenin iç duvarı** (kullanıcı kararı). Dekoratif placeholder'lar (raf, dosya kutuları, saat, ilan
-    panosu) + duvardaki bilgi panosu (Gün, Saat, Araç, Para, Hata, Uyarı). `scripts/ui/booth_wall.gd`.
+    yazısı çıkar). **GEÇ: araç sağa, camın arkasından geçip çıkar; GEÇME: araç geldiği yere, sola geri döner.**
+  - **Sağ üst: kulübenin camı** (kullanıcı kararı, 2026-12-10; önce iç duvardı). Dış görünüm (gökyüzü, tepeler, yol)
+    tüm üst şeride uzanır ve camın arkasından görünür; üstünde hafif cam tonu, çizimdeki çapraz çizgiler olarak
+    yansıma şeritleri, çerçeve ve cama asılı bilgi panosu (Gün, Saat, Araç, Para, Hata, Uyarı). `scripts/ui/booth_glass.gd`.
   - **Sol alt: belge tepsisi** ("Dosyalar gelecek"). Araç durunca o aracın belgeleri tepsiye soldan kayarak gelir;
     tepside kapalı/küçük (yalnız başlık), sıralı durur.
   - **Sağ alt: İşlem Alanı.** Oyuncu belgeleri **fareyle sürükleyerek** tepsiden İşlem Alanı'na taşır; orada

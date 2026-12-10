@@ -271,7 +271,7 @@ func test_weight_slip_only_on_weight_days() -> void:
 			wa.open_all_documents()
 			var field: Label = wa.slip_card.get_field_controls()[RuleChecker.FIELD_SLIP_WEIGHT]
 			assert_eq(field.text, GameData.format_kg(c.actual_weight), "fişte tartılan ağırlık")
-			assert_true(main.wall != null)
+			assert_true(main.glass != null)
 			assert_false(main.scale_platform == null, "platform her gün var")
 		_free_main(main)
 

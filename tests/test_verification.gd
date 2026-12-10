@@ -20,7 +20,7 @@ func _free_main(main: Control) -> void:
 ## Gün N'yi (tohumlu vakalarla) hazırlar. Kariyer gün numarası zaten doğru olmalı.
 func _seed_day(main: Control, seed_value: int) -> void:
 	main.day = main.career.start_day(seed_value)
-	main.wall.update_info(main.day, main.career.day_number)
+	main.glass.update_info(main.day, main.career.day_number)
 
 
 func _start_shift(main: Control) -> void:
@@ -150,8 +150,8 @@ func test_summary_money_matches_info_line() -> void:
 	_seed_day(main, 77)
 	_start_shift(main)
 	_play_day(main, rng, 1.0)
-	assert_true(main.wall.info_label.text.contains("Para %d ₺" % main.day.money), "bilgi satırı gün parası")
-	assert_true(main.wall.info_label.text.contains("Hata %d" % main.day.wrong_count))
+	assert_true(main.glass.info_label.text.contains("Para %d ₺" % main.day.money), "bilgi satırı gün parası")
+	assert_true(main.glass.info_label.text.contains("Hata %d" % main.day.wrong_count))
 	_free_main(main)
 
 
@@ -303,7 +303,7 @@ func test_warning_counter_resets_next_day_and_penalty_from_third() -> void:
 	main.work_area.restart_button.pressed.emit()
 	assert_eq(main.day.warning_count, 0, "yeni günde uyarı sayacı sıfır")
 	assert_eq(main.day.penalty_total, 0)
-	assert_true(main.wall.info_label.text.contains("Uyarı 0/2"))
+	assert_true(main.glass.info_label.text.contains("Uyarı 0/2"))
 	_start_shift(main)
 	_arrive(main)
 	var first_wrong := false

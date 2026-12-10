@@ -2,29 +2,31 @@ extends Control
 ## Ana ekran yerleşimi — kullanıcının çizimine göre, oyuncu kulübenin İÇİNDEN bakar (placeholder görseller).
 ##
 ##   ┌───────────────┬──────────────────────────┐
-##   │ Pencere:      │ Kulübe iç duvarı:         │  üst ~%43
-##   │ araç + tartı  │ bilgi panosu, raf, saat   │
+##   │ Pencere:      │ Kulübe camı: dış görünüm, │  üst ~%43
+##   │ araç + tartı  │ yansıma, bilgi panosu     │
 ##   ├───────────────┼──────────────────────────┤
 ##   │ Belge tepsisi │ İşlem Alanı:              │  alt ~%57
 ##   │ (kapalı belge)│ açık belgeler, GEÇ/GEÇME  │
 ##   └───────────────┴──────────────────────────┘
 ##
 ## Akış: gün başında Gümrük Bülteni (saat durur, araç yok) -> "Mesaiye başla" -> araç pencerede durur, belgeler
-## tepsiye gelir (oyuncu sürükleyip İşlem Alanı'na açar) -> karar -> GEÇ: araç sağa çıkar / GEÇME: sola geri döner
+## tepsiye gelir (oyuncu sürükleyip İşlem Alanı'na açar) -> karar -> GEÇ: araç camın arkasından sağa çıkar / GEÇME: sola geri döner
 ## -> sıradaki araç. 8 araç ya da 17:00'de gün sonu özeti -> "Sonraki gün"; iflas ya da 7. gün sonunda oyun sonu.
 ## Oyun mantığı DayState/CareerState'tedir; bu dosya yalnızca sahneyi kurar ve akışı yürütür.
 ## Pencere öğeleri (araç gövdesi, mühür etiketi) o günün kurallarına göre İNCELE hedefi olarak kaydedilir.
 ## Tartı artık sahnede gösterge değil: ağırlık kuralı olan günlerde "Tartı Fişi" belgesi olarak tepsiye gelir.
 
 const SCREEN := Vector2(1920, 1080)
-const WINDOW_SIZE := Vector2(672, 460)        # sol üst bölme: pencere (dış görünüm)
+const WINDOW_SIZE := Vector2(672, 460)        # sol üst bölme: pencere (aracın durduğu yer)
+const OUTSIDE_SIZE := Vector2(1920, 460)      # dış görünüm tüm üst şerit: sağ üst cam (BoothGlass) arkası da görünür
 const WORK_Y := 460.0                         # alt satırın üst kenarı
 const FRAME_WIDTH := 10.0                     # pencere çerçevesi kalınlığı
 const GROUND_Y := 392.0                       # platform üst yüzeyi (araç tekerlekleri buraya basar)
 const PLATFORM_HEIGHT := 14.0
 
 const VEHICLE_ARRIVE_SECONDS := 2.5
-const VEHICLE_LEAVE_SECONDS := 1.5
+const VEHICLE_LEAVE_SECONDS := 1.5            # GEÇME: sola geri dönüş
+const VEHICLE_PASS_SECONDS := 2.5             # GEÇ: camın arkasından sağa geçip çıkış (daha uzun yol)
 const SEAL_LABEL_SIZE := Vector2(176, 30)
 
 const COLOR_SKY := Color(0.55, 0.70, 0.82)
@@ -43,7 +45,7 @@ var seal_label: Panel            # scene.seal İNCELE hedefi, araçla birlikte h
 var seal_text: Label
 var scale_platform: ColorRect    # tartı platformu (her gün çizilir; ağırlık kuralı yoksa yalnız zemin gibi durur)
 var scale_platform_label: Label
-var wall: BoothWall
+var glass: BoothGlass
 var work_area: WorkArea
 var day: DayState
 var career := CareerState.new()
@@ -57,7 +59,7 @@ var _stop_x := 0.0
 
 func _ready() -> void:
 	_build_window()
-	_build_wall()
+	_build_glass()
 	_build_work_area()
 	career.new_game()
 	_start_day()
@@ -86,7 +88,7 @@ func _on_continue_requested() -> void:
 
 
 func _update_info() -> void:
-	wall.update_info(day, career.day_number)
+	glass.update_info(day, career.day_number)
 
 
 ## Yeni gün: kurallara göre ekranı hazırlar, Gümrük Bülteni'ni açar (saat/araç bülten kapanana kadar durur).
@@ -150,11 +152,12 @@ func _on_decision(pass_it: bool, marked_reason: String) -> void:
 	work_area.clear_cards()
 	_update_info()
 	_leaving = true
-	# GEÇ: araç sağa gidip pencereden çıkar; GEÇME: geldiği yere, sola geri döner
-	var target_x := WINDOW_SIZE.x + 20.0 if pass_it else -vehicle.size.x - 20.0
+	# GEÇ: araç sağa, camın arkasından geçip çıkar; GEÇME: geldiği yere, sola geri döner
+	var target_x := OUTSIDE_SIZE.x + 20.0 if pass_it else -vehicle.size.x - 20.0
+	var secs := VEHICLE_PASS_SECONDS if pass_it else VEHICLE_LEAVE_SECONDS
 	_kill_tween()
 	_tween = create_tween()
-	_tween.tween_property(vehicle, "position:x", target_x, VEHICLE_LEAVE_SECONDS) \
+	_tween.tween_property(vehicle, "position:x", target_x, secs) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_tween.tween_callback(_on_vehicle_left)
 
@@ -190,18 +193,19 @@ func _kill_tween() -> void:
 
 # ---------------------------------------------------------------- Pencere (sol üst)
 
-## Dış görünüm: gökyüzü, tepeler, yol, tartı platformu ve araç; çerçeve her şeyi kırpar.
+## Dış görünüm: gökyüzü, tepeler, yol, tartı platformu ve araç. Tüm üst şeridi kaplar (sağ üstte camın
+## arkasından görünür); dışı kırpılır, araç üst şeridin dışına taşmaz.
 func _build_window() -> void:
 	scene_root = Control.new()
 	scene_root.name = "Window"
-	scene_root.size = WINDOW_SIZE
+	scene_root.size = OUTSIDE_SIZE
 	scene_root.clip_contents = true
 	add_child(scene_root)
 
-	var sky := _rect(scene_root, "Sky", Vector2.ZERO, WINDOW_SIZE, COLOR_SKY)
+	var sky := _rect(scene_root, "Sky", Vector2.ZERO, OUTSIDE_SIZE, COLOR_SKY)
 	sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_rect(scene_root, "Hills", Vector2(0, 250), Vector2(WINDOW_SIZE.x, 150), COLOR_HILLS)
-	_rect(scene_root, "Road", Vector2(0, GROUND_Y), Vector2(WINDOW_SIZE.x, WINDOW_SIZE.y - GROUND_Y), COLOR_ROAD)
+	_rect(scene_root, "Hills", Vector2(0, 250), Vector2(OUTSIDE_SIZE.x, 150), COLOR_HILLS)
+	_rect(scene_root, "Road", Vector2(0, GROUND_Y), Vector2(OUTSIDE_SIZE.x, OUTSIDE_SIZE.y - GROUND_Y), COLOR_ROAD)
 	_build_scale()
 	_build_vehicle()
 
@@ -218,11 +222,11 @@ func _build_window() -> void:
 	add_child(frame)
 
 
-## Duvar: bilgi panosu, raf ve saat.
-func _build_wall() -> void:
-	wall = BoothWall.new()
-	wall.position = Vector2(WINDOW_SIZE.x, 0)
-	add_child(wall)
+## Sağ üst cam: dış görünümün üstüne cam tonu, yansıma çizgileri, çerçeve ve bilgi panosu.
+func _build_glass() -> void:
+	glass = BoothGlass.new()
+	glass.position = Vector2(WINDOW_SIZE.x, 0)
+	add_child(glass)
 
 
 ## Tartı platformu: yolun üstünde, aracın altında. Ağırlık kuralı yokken yalnız zemin gibi durur.
