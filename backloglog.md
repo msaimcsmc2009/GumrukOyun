@@ -11,6 +11,12 @@ Kayıt şablonu:
 - **Notlar:** (varsa) önemli kararlar
 -->
 
+## 2026-12-10 — Günün özeti Obsidian'a aktarıldı, geçici dosya silindi
+- **Özet:** `beyineeklenecekler.md` ev bilgisayarında Obsidian kasasına (`C:\Notlar\Beynim`) aktarıldı:
+  `🏰 300-Projects/GümrükOyun/2026-12-10 Çalışma Günü.md` oluşturuldu, `2026-12-10` günlük notu ve proje notu
+  güncellendi. Geçici dosya repodan silindi (`ef1328c`).
+- **Değişen dosyalar:** `beyineeklenecekler.md` (silindi), `backlog.md`, `backloglog.md`
+
 ## 2026-12-10 — Plomba (gümrük mührü) denendi ve kaldırıldı
 - **Özet:** Kullanıcı isteğiyle ilk günden açık, `GameData.SEAL_FEATURE` ile kapatılabilir plomba mekaniği eklendi
   (`59bf55c`: mühür kutusu, 4 plomba 1 doğru + 3 benzer, kapıya sürükle, yanlış seri = usul hatası). Kullanıcı
