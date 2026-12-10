@@ -101,6 +101,12 @@ istenirse değişir.
 - **Puan:** doğru karar +10 ₺, yanlış karar = hata (+1 hata, −5 ₺). Gün sonunda özet ekranı + "Yeniden başla".
 - **MVP dışında:** sürükle-bırak masa, köpek, sorgu, hikâye, ses, kayıt, çoklu gün.
 
+## İNCELE Satın Alma (karar: 2026-12-10)
+
+- Oyun İNCELE (Space) olmadan başlar; ilk günler kullanıcı geri bildirimiyle çok kolaydı. Oyuncu para biriktirip İNCELE'yi **gün sonu özeti ekranındaki** "İNCELE satın al" düğmesinden alır; alınca kariyer boyunca (yeni oyuna kadar) açık kalır.
+- Fiyat geçici: 60 ₺ (`GameData.INSPECT_PRICE`, ayrıntı sonra). Satın alma end_day'den sonra yapılır (gider zaten düşülmüş paradan); oyun sonu ekranında yok.
+- Kilitliyken GEÇME doğrudan verilir (temiz araca GEÇME = yanlış karar); açıkken GEÇME işaretli tutarsızlık ister. Bülten kilitliyken satın alınabileceğini duyurur, alınan günden sonraki ilk gün kurulum notu gösterir.
+
 ## Açık Sorular / Henüz Belirlenmedi
 
 - Gün yapısı, puanlama, para sistemi, ceza sistemi

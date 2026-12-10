@@ -97,6 +97,7 @@ Amaç: mevcut mantıkla tek günlük oynanabilir döngü, yeni ekran yerleşimin
   beyan ağırlığı) → eşleşmiyorsa iki alan kırmızı çizgiyle bağlanır ve "Tutarsızlık: plaka" etiketi çıkar.
   Eşleşiyorsa "Tutarlı" yazar.
 - GEÇME damgası için en az bir tutarsızlık işaretlenmiş olmalı. İşaretlenen neden, ret nedeni olarak kaydedilir.
+- **Karar (2026-12-10):** İNCELE başlangıçta kilitli, gün sonu özetinden satın alınır (`GameData.INSPECT_PRICE`, geçici 60 ₺); kilitliyken GEÇME işaretsiz verilir, alınınca GEÇME işaret ister.
 - Uyarı sistemi: yanlış kararda "UYARI: <neden>" bildirimi. Günde ilk 2 uyarı cezasız, sonrası −5 ₺.
 - **Mantık:** `RuleChecker`'a alan çifti karşılaştırma (`compare(field_a, field_b) -> reason|null`),
   `DayState`'e uyarı sayacı ve ceza eşiği. Bunlara test eklenir.

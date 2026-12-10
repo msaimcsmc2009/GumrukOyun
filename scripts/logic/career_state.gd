@@ -9,6 +9,8 @@ var game_over: bool = false
 var completed: bool = false
 var total_correct: int = 0  # tüm günlerin toplam doğru kararı
 var total_wrong: int = 0
+var inspect_unlocked: bool = false  # İNCELE satın alındı mı (kariyer boyunca açık kalır)
+var inspect_bought_day: int = 0  # satın alındığı gün (0 = alınmadı)
 
 
 func new_game() -> void:
@@ -19,6 +21,8 @@ func new_game() -> void:
 	completed = false
 	total_correct = 0
 	total_wrong = 0
+	inspect_unlocked = false
+	inspect_bought_day = 0
 
 
 ## O günün tarihi: GAME_DATE + (gün - 1).
@@ -64,6 +68,21 @@ func end_day(day: DayState) -> Dictionary:
 		"negative_days": consecutive_negative_days, "game_over": game_over, "completed": completed,
 		"total_correct": total_correct, "total_wrong": total_wrong,
 	}
+
+
+## İNCELE satın alınabilir mi: henüz alınmadı, oyun sürüyor ve para yetiyor.
+func can_buy_inspect() -> bool:
+	return not inspect_unlocked and not game_over and not completed and money >= GameData.INSPECT_PRICE
+
+
+## İNCELE'yi satın alır (gün sonu özetinde, end_day'den sonra). Başarılıysa true.
+func buy_inspect() -> bool:
+	if not can_buy_inspect():
+		return false
+	money -= GameData.INSPECT_PRICE
+	inspect_unlocked = true
+	inspect_bought_day = day_number
+	return true
 
 
 ## Sonraki güne geçer (oyun bittiyse / tamamlandıysa geçmez).

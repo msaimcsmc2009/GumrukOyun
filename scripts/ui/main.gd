@@ -100,11 +100,12 @@ func _start_day() -> void:
 	_leaving = false
 	_kill_tween()
 	work_area.hide_summary()
+	work_area.set_inspect_unlocked(career.inspect_unlocked)
 	work_area.configure_day(day.rules, career.day_number)
 	_setup_scene_for_rules()
 	vehicle.visible = false
 	_update_info()
-	work_area.show_bulletin(career.current_rules(), career.day_number, career.money)
+	work_area.show_bulletin(career.current_rules(), career.day_number, career.money, _bulletin_extra())
 
 
 func _on_shift_started() -> void:
@@ -183,7 +184,25 @@ func _show_summary() -> void:
 	if _day_report["game_over"] or _day_report["completed"]:
 		work_area.show_end(_day_report)
 	else:
-		work_area.show_summary(day, _day_report)
+		work_area.show_summary(day, _day_report, career.inspect_unlocked)
+
+
+## Gümrük Bülteni'ne eklenen İNCELE notu: kilitliyken duyuru, satın almadan sonraki ilk gün kurulum bilgisi.
+func _bulletin_extra() -> String:
+	if not career.inspect_unlocked:
+		return "İNCELE cihazı satın alınabilir (%d ₺): gün sonu özetinden alınır." % GameData.INSPECT_PRICE
+	if career.inspect_bought_day > 0 and career.day_number == career.inspect_bought_day + 1:
+		return "İNCELE cihazı kulübeye kuruldu: Space ile aç/kapat, iki alanı seçip tutarsızlığı işaretle."
+	return ""
+
+
+## Gün sonu özetinde İNCELE satın alma (end_day'den sonra, sonraki gün başlamadan önce).
+func _on_buy_inspect() -> void:
+	if _day_report.is_empty() or not career.buy_inspect():
+		return
+	_day_report["money"] = career.money
+	work_area.set_inspect_unlocked(true)
+	work_area.show_summary(day, _day_report, true)
 
 
 func _kill_tween() -> void:
@@ -371,6 +390,7 @@ func _build_work_area() -> void:
 	work_area.decision_made.connect(_on_decision)
 	work_area.restart_requested.connect(_on_continue_requested)
 	work_area.shift_started.connect(_on_shift_started)
+	work_area.buy_inspect_requested.connect(_on_buy_inspect)
 	add_child(work_area)
 
 

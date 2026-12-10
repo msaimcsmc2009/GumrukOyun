@@ -11,6 +11,19 @@ Kayıt şablonu:
 - **Notlar:** (varsa) önemli kararlar
 -->
 
+## 2026-12-10 — İNCELE kilitli başlar, gün sonu özetinden satın alınır
+- **Özet:** Kullanıcı geri bildirimi (ilk günler çok kolay) üzerine İNCELE başlangıçta kilitli. Kilitliyken buton
+  "İNCELE (kilitli)", Space çalışmaz, GEÇME işaretsiz verilir (ihlalliye GEÇME doğru, temize GEÇME hata). Gün sonu
+  özetinde "İNCELE satın al (60 ₺)" butonu (yetmezse eksik tutarı yazar); alınınca kariyer boyunca açık, new_game sıfırlar.
+  Bülten kilitliyken satın alınabileceğini, alındıktan sonraki gün kurulduğunu duyurur. İNCELE açıkken davranış eski gibi.
+  `kodlama-ajani` yaptı, orkestratör kontrol etti. 146/146 test (9 yeni). Ayrıca sağ üst bölme duvardan cama çevrildi
+  (orkestratör, `a27e804`).
+- **Değişen dosyalar:** `scripts/data/game_data.gd` (`INSPECT_PRICE`), `scripts/logic/career_state.gd`,
+  `scripts/ui/{main,work_area}.gd`, yeni `tests/test_inspect_unlock.gd`, `tests/{test_ui_flow,test_verification}.gd`,
+  `notes.md`, `plan.md`
+- **Notlar:** Fiyat (60 ₺) ve satın alma yeri (gün sonu özeti) orkestratörün geçici seçimi; kullanıcı fiyatı sonra
+  belirleyecek. Para dengesi oynanarak denenmedi. Satın almada ayrı "-60 ₺" satırı yok, yalnız toplam para düşer.
+
 ## 2026-12-10 — Kulübe içinden görünüm: 2×2 ekran yerleşimi + Tartı Fişi
 - **Özet:** Kullanıcının çizimine göre ekran yeniden kuruldu: sol üst pencere (araç soldan gelir, tartı platformunda
   durur; GEÇ → sağa çıkar, GEÇME → sola döner, kırpan çerçeve), sağ üst kulübe iç duvarı (raf, saat, pano; göstergeler

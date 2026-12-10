@@ -19,6 +19,9 @@ const FIELDS_BY_RULE := {
 func _new_main() -> Control:
 	var main: Control = load(MAIN_SCENE).instantiate()
 	(Engine.get_main_loop() as SceneTree).root.add_child(main)
+	# eski davranış testleri İNCELE'nin açık olduğunu varsayar
+	main.career.inspect_unlocked = true
+	main.work_area.set_inspect_unlocked(true)
 	return main
 
 

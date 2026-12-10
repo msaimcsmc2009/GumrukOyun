@@ -13,6 +13,7 @@ extends Panel
 signal decision_made(pass_it: bool, marked_reason: String)
 signal restart_requested
 signal shift_started  # Gümrük Bülteni'ndeki "Mesaiye başla"
+signal buy_inspect_requested  # gün sonu özetindeki "İNCELE satın al"
 
 const COLOR_BG := Color(0.20, 0.22, 0.24)
 const COLOR_TRAY := Color(0.24, 0.18, 0.14)
@@ -51,6 +52,8 @@ var summary_overlay: Panel
 var summary_label: Label
 var career_label: Label
 var restart_button: Button
+var buy_button: Button
+var buy_label: Label
 var mistakes_label: Label
 var bulletin_overlay: Panel
 var bulletin_title: Label
@@ -66,6 +69,7 @@ var _stamps_enabled := false
 var _rules: Array = []
 var _day_number := 1
 var _scan_done := false
+var inspect_unlocked := true  # İNCELE satın alındı mı (main her günde CareerState'ten verir)
 var _case: VehicleCase
 
 
@@ -317,15 +321,25 @@ func set_stamps_enabled(enabled: bool) -> void:
 ## GEÇ: araç dururken hep aktif. GEÇME: yalnız en az bir tutarsızlık işaretliyse.
 func _refresh_stamps() -> void:
 	pass_button.disabled = not _stamps_enabled
-	reject_button.disabled = not (_stamps_enabled and inspect.has_flags())
-	inspect_button.disabled = not _stamps_enabled
+	# İNCELE kilitliyken GEÇME doğrudan verilir; açıkken işaretli tutarsızlık ister.
+	reject_button.disabled = not (_stamps_enabled and (not inspect_unlocked or inspect.has_flags()))
+	inspect_button.disabled = not (_stamps_enabled and inspect_unlocked)
 	scan_button.disabled = not _stamps_enabled or _scan_done
 	scan_button.text = "TARANDI" if _scan_done else "TARA"
-	hint_label.text = HINT_REJECT if (_stamps_enabled and not inspect.has_flags()) else ""
+	hint_label.text = HINT_REJECT if (_stamps_enabled and inspect_unlocked and not inspect.has_flags()) else ""
+
+
+## İNCELE cihazı satın alındı mı (main gün başında / satın almada çağırır). Kilitliyken mod kapanır.
+func set_inspect_unlocked(unlocked: bool) -> void:
+	inspect_unlocked = unlocked
+	if not unlocked and inspect.inspect_on:
+		set_inspect(false)
+	_update_inspect_button()
+	_refresh_stamps()
 
 
 func toggle_inspect() -> void:
-	if not _stamps_enabled or _overlay_open():
+	if not _stamps_enabled or not inspect_unlocked or _overlay_open():
 		return
 	set_inspect(not inspect.inspect_on)
 
@@ -335,6 +349,9 @@ func _overlay_open() -> bool:
 
 
 func set_inspect(on: bool) -> void:
+	if on and not inspect_unlocked:
+		inspect_button.set_pressed_no_signal(false)
+		return
 	inspect.set_inspect_mode(on)
 	inspect_button.set_pressed_no_signal(on)
 	_update_inspect_button()
@@ -343,7 +360,10 @@ func set_inspect(on: bool) -> void:
 
 
 func _update_inspect_button() -> void:
-	inspect_button.text = "İNCELE: AÇIK" if inspect.inspect_on else "İNCELE [Space]"
+	if not inspect_unlocked:
+		inspect_button.text = "İNCELE (kilitli)"
+	else:
+		inspect_button.text = "İNCELE: AÇIK" if inspect.inspect_on else "İNCELE [Space]"
 
 
 func _on_inspect_result(kind: String, text: String) -> void:
@@ -387,7 +407,8 @@ func _show_notice(text: String, bg: Color, fg: Color) -> void:
 # ---------------------------------------------------------------- Bülten / özet / oyun sonu
 
 ## Gün başı Gümrük Bülteni. Gün boyunca saat ve araçlar "Mesaiye başla"ya basılana kadar durur.
-func show_bulletin(dr: DayRules, day_number: int, money: int) -> void:
+## extra: bültene eklenen kısa not (İNCELE duyurusu vb.), "" = yok.
+func show_bulletin(dr: DayRules, day_number: int, money: int, extra: String = "") -> void:
 	set_stamps_enabled(false)
 	clear_cards()
 	set_message("")
@@ -399,7 +420,9 @@ func show_bulletin(dr: DayRules, day_number: int, money: int) -> void:
 	else:
 		bulletin_title.text = "Gümrük Bülteni"
 		bulletin_body.text = "Bugünün kuralı: izin ve konşimentodaki plakalar uyuşmalı."
-	bulletin_info.text = "Gün %d/%d        Para: %d ₺        Günlük gider: %d ₺" % [
+	if extra != "":
+		bulletin_body.text += "\n\n" + extra
+	bulletin_info.text = "Gün %d/%d       Para: %d ₺        Günlük gider: %d ₺" % [
 		day_number, GameData.LAST_DAY, money, GameData.DAILY_EXPENSE]
 	bulletin_overlay.visible = true
 
@@ -413,7 +436,8 @@ func is_bulletin_visible() -> bool:
 
 
 ## Gün sonu özetini alt satırın üstüne açar. report: CareerState.end_day() sonucu.
-func show_summary(day: DayState, report: Dictionary) -> void:
+## unlocked: İNCELE alınmışsa satın alma düğmesi "İNCELE alındı" olur.
+func show_summary(day: DayState, report: Dictionary, unlocked: bool = true) -> void:
 	set_stamps_enabled(false)
 	inspect.reset()
 	var cause := "Tüm araçlar kontrol edildi." if day.finish_cause == DayState.CAUSE_ALL_DONE else "Mesai bitti (17:00)."
@@ -439,7 +463,25 @@ func show_summary(day: DayState, report: Dictionary) -> void:
 			m_text += "- %s (%s): %s%s\n" % [m["plate"], m["vehicle_type"], m["reason_text"], pen]
 	mistakes_label.text = m_text
 	restart_button.text = "Sonraki gün"
+	_update_buy_button(unlocked, report["money"])
 	summary_overlay.visible = true
+
+
+## İNCELE satın alma düğmesi: alındıysa "İNCELE alındı", para yetmiyorsa devre dışı + eksik tutar.
+func _update_buy_button(unlocked: bool, money: int) -> void:
+	var price := GameData.INSPECT_PRICE
+	if unlocked:
+		buy_button.text = "İNCELE alındı"
+		buy_button.disabled = true
+		buy_label.text = "Space ile açıp kapatabilirsin."
+	elif money >= price:
+		buy_button.text = "İNCELE satın al\n(%d ₺)" % price
+		buy_button.disabled = false
+		buy_label.text = "Kalıcı: kariyer boyunca açık kalır."
+	else:
+		buy_button.text = "İNCELE satın al\n(%d ₺)" % price
+		buy_button.disabled = true
+		buy_label.text = "Para yetmiyor: %d ₺ eksik." % (price - money)
 
 
 ## Oyun sonu ekranı: iflas ya da 7. gün bitti ("Oyun tamamlandı"). report: CareerState.end_day() sonucu.
@@ -623,6 +665,21 @@ func _build_summary() -> void:
 	restart_button.size = Vector2(260, 110)
 	restart_button.pressed.connect(func() -> void: restart_requested.emit())
 	summary_overlay.add_child(restart_button)
+
+	buy_button = _big_button("İNCELE satın al", 26, Vector2(260, 100))
+	buy_button.name = "BuyInspectButton"
+	buy_button.position = Vector2(1630, 300)
+	buy_button.size = Vector2(260, 100)
+	var dis := StyleBoxFlat.new()
+	dis.bg_color = Color(0.20, 0.24, 0.30)
+	dis.set_corner_radius_all(8)
+	buy_button.add_theme_stylebox_override("disabled", dis)
+	buy_button.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.45))
+	buy_button.pressed.connect(func() -> void: buy_inspect_requested.emit())
+	summary_overlay.add_child(buy_button)
+	buy_label = _column_label("BuyInspectLabel", Vector2(1630, 408), Vector2(260, 90), 20)
+	buy_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+	summary_overlay.add_child(buy_label)
 
 
 func _column_label(node_name: String, pos: Vector2, sz: Vector2, font_size: int) -> Label:

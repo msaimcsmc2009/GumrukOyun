@@ -9,6 +9,9 @@ const SEEDS := [1, 2, 3, 7, 42, 99, 123, 2026, 31337, 555]
 func _new_main() -> Control:
 	var main: Control = load(MAIN_SCENE).instantiate()
 	(Engine.get_main_loop() as SceneTree).root.add_child(main)
+	# eski davranış testleri İNCELE'nin açık olduğunu varsayar
+	main.career.inspect_unlocked = true
+	main.work_area.set_inspect_unlocked(true)
 	return main
 
 
