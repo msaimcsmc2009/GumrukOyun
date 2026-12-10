@@ -29,6 +29,15 @@ Kayıt şablonu:
 - **İlgili dosyalar:** `assets/`, `tools/sprite_gen/`, `scripts/ui/*`, `scripts/data/game_data.gd`, `tests/`
 - **Notlar:** Kapsam dışı: kayıt/yükleme, ana menü + Credits.
 
+## İleride: sürücü ve belge uzatan el
+- **Başlangıç:** 2026-12-10
+- **Amaç:** Kullanıcı yakın plan araçta şimdilik sürücü istemedi, "ileride düşünebiliriz" dedi: camda sürücü ve
+  belgeleri uzatan el/kol animasyonu.
+- **Yapılanlar:** Yok. Yakın plan araç sprite'larında cam karanlık/yansımalı (`tools/sprite_gen/vehicles.gd`).
+- **Kalanlar:** Kullanıcı isteyince tasarla.
+- **İlgili dosyalar:** `tools/sprite_gen/vehicles.gd`, `scripts/ui/main.gd`
+- **Notlar:** —
+
 ## İNCELE fiyatını belirleme (kullanıcı "sonra düşünürüz" dedi)
 - **Başlangıç:** 2026-12-10
 - **Amaç:** İNCELE satın alma sistemi bitti (bkz. backloglog 2026-12-10); fiyat şimdilik geçici 60 ₺.

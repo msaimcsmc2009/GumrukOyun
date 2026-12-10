@@ -1,122 +1,143 @@
 extends RefCounted
-## Dış görünüm (pencerenin arkası): gökyüzü, tepeler, yol; tartı platformu; cam yansıma katmanı.
-## Boyutlar mantıksal piksel (×4 gösterilir): dış görünüm şeridi 480x115 = gökyüzü 62 + tepeler 36 + yol 17 satır.
+## Gümrük sahası görselleri.
+##  - Sol pencere (yakın plan, 168x115 mantıksal = 672x460 px): env/close_sky, env/close_hills (bina+çit+zemin), env/close_road
+##  - Sağ cam arkası (gümrük sahası, 312x115 = 1248x460 px): yard/bg, yard/barrier_N (kol kareleri), yard/lamp_*
+##  - Tartı platformu ve cam yansıma katmanı.
+## Boyutlar mantıksal piksel (×4 gösterilir).
 
 const Pal := preload("res://tools/sprite_gen/palette.gd")
 const D := preload("res://tools/sprite_gen/draw.gd")
+const UiArt := preload("res://tools/sprite_gen/ui_art.gd")
 
-const W := 480
+const YARD_W := 312
+const YARD_H := 115
+const BARRIER_FRAMES := 7          # 0 (kapalı, yatay) ... 6 (açık, dik): 15 derecelik adımlar
+const BARRIER_PIVOT := Vector2i(204, 95)  # kolun mafsalı (yard/bg içinde)
+const BARRIER_CANVAS := 64
+const BARRIER_ARM := 46
+
+const EXTRA_GLYPHS := {
+	"U": ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
+	"R": ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
+	"K": ["#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"],
+}
 
 
 static func generate() -> void:
-	D.save(_sky(), "env/sky")
-	D.save(_hills(), "env/hills")
-	D.save(_road(), "env/road")
+	D.save(_close_sky(), "env/close_sky")
+	D.save(_close_hills(), "env/close_hills")
+	D.save(_close_road(), "env/close_road")
 	D.save(_platform(), "env/scale_platform")
 	D.save(_glass_overlay(), "ui/glass_overlay")
+	D.save(_yard_bg(), "yard/bg")
+	for i in BARRIER_FRAMES:
+		D.save(_barrier(i * 15.0), "yard/barrier_%d" % i)
+	D.save(_lamp(true, true), "yard/lamp_green_on")
+	D.save(_lamp(true, false), "yard/lamp_green_off")
+	D.save(_lamp(false, true), "yard/lamp_red_on")
+	D.save(_lamp(false, false), "yard/lamp_red_off")
 
 
-static func _cloud(img: Image, cx: int, cy: int, s: int) -> void:
-	for p in [[0, 0, 5], [6, 1, 4], [-6, 1, 4], [11, 3, 3], [-11, 3, 3]]:
-		D.disc(img, cx + p[0] * s / 2.0, cy + p[1] * s / 2.0, p[2] * s / 2.0, Pal.WHITE)
-	# alt gölge: bulutun alt iki satırı
-	for x in range(cx - 14 * s / 2, cx + 14 * s / 2):
-		for y in range(cy, cy + 6 * s / 2):
-			if img.get_pixel(x, y) == Pal.c(Pal.WHITE) and not _above_white(img, x, y + 1):
-				D.px(img, x, y, Pal.GRAY_LIGHT)
-				if y > 0 and img.get_pixel(x, y - 1) == Pal.c(Pal.WHITE):
-					D.px(img, x, y - 1, Pal.GRAY_LIGHT)
-
-
-static func _above_white(img: Image, x: int, y: int) -> bool:
-	if y >= img.get_height():
-		return false
-	return img.get_pixel(x, y) == Pal.c(Pal.WHITE) or img.get_pixel(x, y) == Pal.c(Pal.GRAY_LIGHT)
-
-
-static func _sky() -> Image:
-	var img := D.new_img(W, 62)
-	for y in 62:
+static func _sky_rows(img: Image, y0: int, y1: int) -> void:
+	var n := y1 - y0
+	for y in range(y0, y1):
+		var f := float(y - y0) / n
 		var ci := Pal.BLUE
-		if y >= 24 and y < 48:
+		if f >= 0.38 and f < 0.72:
 			ci = Pal.CYAN
-		elif y >= 48:
+		elif f >= 0.72:
 			ci = Pal.GRAY_LIGHT
-		D.hline(img, 0, y, W, ci)
-	# bantlar arası 2 satır sıralı geçiş
-	for x in W:
-		D.px(img, x, 24 + (x % 2), Pal.CYAN if x % 2 == 0 else Pal.BLUE)
-		D.px(img, x, 48 + (x % 2), Pal.GRAY_LIGHT if x % 2 == 0 else Pal.CYAN)
-	for c in [[40, 14, 2], [150, 30, 2], [250, 12, 2], [345, 26, 2], [430, 10, 2], [95, 40, 2], [300, 42, 2]]:
-		_cloud(img, c[0], c[1], c[2])
-	return img
+		D.hline(img, 0, y, img.get_width(), ci)
+	for x in img.get_width():
+		D.px(img, x, y0 + int(n * 0.38) + (x % 2), Pal.CYAN if x % 2 == 0 else Pal.BLUE)
+		D.px(img, x, y0 + int(n * 0.72) + (x % 2), Pal.GRAY_LIGHT if x % 2 == 0 else Pal.CYAN)
 
 
-static func _hills() -> Image:
-	var h := 36
-	var img := D.new_img(W, h)
-	for x in W:
-		var far := int(round(10.0 + 5.0 * sin(x / 23.0) + 3.0 * sin(x / 9.0 + 1.0)))
-		D.rect(img, x, far, 1, h - far, Pal.GREEN_DARK)
-		D.px(img, x, far, Pal.TEAL_DARK)
-	for x in W:
-		var near_y := int(round(21.0 + 3.0 * sin(x / 31.0 + 2.0) + 2.0 * sin(x / 13.0)))
-		D.rect(img, x, near_y, 1, h - near_y, Pal.GREEN)
-		D.px(img, x, near_y, Pal.GREEN_LIGHT)
-		if near_y + 1 < h:
-			D.px(img, x, near_y + 1, Pal.GREEN_LIGHT if D.hash2(x, 1, 7, 3) == 0 else Pal.GREEN)
-	# çimen lekeleri
-	for i in 140:
-		var x := D.hash2(i, 3, 11, W)
-		var y := 26 + D.hash2(i, 5, 13, 9)
-		D.px(img, x, y, Pal.GREEN_DARK if i % 2 == 0 else Pal.GREEN_LIGHT)
-	# çamlar
-	for i in 16:
-		var x := 8 + i * 30 + D.hash2(i, 2, 3, 14)
-		var base_y := int(round(21.0 + 3.0 * sin(x / 31.0 + 2.0) + 2.0 * sin(x / 13.0))) + 3
-		_pine(img, x, base_y)
-	return img
+static func _cloud(img: Image, cx: int, cy: int) -> void:
+	for p in [[0, 0, 4], [5, 1, 3], [-5, 1, 3], [9, 2, 2], [-9, 2, 2]]:
+		D.disc(img, cx + p[0], cy + p[1], p[2], Pal.WHITE)
+	for x in range(cx - 11, cx + 12):
+		if img.get_pixel(x, cy + 3).a > 0.0:
+			D.px(img, x, cy + 3, Pal.GRAY_LIGHT)
 
 
-static func _pine(img: Image, cx: int, base_y: int) -> void:
-	D.rect(img, cx, base_y - 2, 1, 3, Pal.BROWN)
-	for k in 3:
-		var w := 2 + k
-		var y := base_y - 3 - k * 3
-		for dy in 3:
-			var half := dy + (1 if k > 0 else 0) + (0 if k == 0 else 0)
-			D.hline(img, cx - half, y - 2 + dy, half * 2 + 1, Pal.GREEN_DARK)
-		D.px(img, cx - 1, y - 1, Pal.GREEN)
-	D.px(img, cx, base_y - 12, Pal.GREEN_DARK)
-	# dış hat için siyah yerine koyu teal: yalnız çam kenarı
-	var src := img.duplicate() as Image
-	for y in range(base_y - 14, base_y + 1):
-		for x in range(cx - 6, cx + 7):
-			if x < 0 or x >= img.get_width() or y < 0:
-				continue
-			if src.get_pixel(x, y) == Pal.c(Pal.GREEN_DARK):
-				for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]:
-					var nx: int = x + d.x
-					var ny: int = y + d.y
-					if nx >= 0 and nx < img.get_width() and ny >= 0 and src.get_pixel(nx, ny) != Pal.c(Pal.GREEN_DARK) \
-							and src.get_pixel(nx, ny) != Pal.c(Pal.BROWN):
-						D.px(img, nx, ny, Pal.TEAL_DARK)
+static func _column(img: Image, x: int, y0: int, y1: int, w: int) -> void:
+	D.rect(img, x, y0, w, y1 - y0, Pal.SLATE)
+	D.vline(img, x, y0, y1 - y0, Pal.GRAY_LIGHT)
+	D.vline(img, x + w - 1, y0, y1 - y0, Pal.SLATE_DARK)
+	D.rect(img, x - 1, y1 - 3, w + 2, 3, Pal.SLATE_DARK)
 
 
-static func _road() -> Image:
-	var img := D.new_img(W, 17)
-	D.hline(img, 0, 0, W, Pal.GRAY)
-	D.hline(img, 0, 1, W, Pal.SLATE)
-	D.rect(img, 0, 2, W, 13, Pal.SLATE_DARK)
-	for i in 220:
-		var x := D.hash2(i, 9, 5, W)
-		var y := 2 + D.hash2(i, 4, 6, 13)
+static func _asphalt(img: Image, y0: int, y1: int, seed_v: int) -> void:
+	var w := img.get_width()
+	D.rect(img, 0, y0, w, y1 - y0, Pal.SLATE_DARK)
+	for i in w * (y1 - y0) / 30:
+		var x := D.hash2(i, 9, seed_v, w)
+		var y := y0 + D.hash2(i, 4, seed_v + 1, y1 - y0)
 		D.px(img, x, y, Pal.NAVY if i % 3 else Pal.SLATE)
-	# kesik orta şerit
-	for x in range(0, W, 24):
-		D.rect(img, x + 4, 8, 12, 1, Pal.YELLOW)
-	D.hline(img, 0, 15, W, Pal.SLATE)
-	D.hline(img, 0, 16, W, Pal.BLACK)
+
+
+# ---------------------------------------------------------------- Sol pencere (yakın plan)
+
+## Kanopi alt yüzü (aydınlatma şeritleri) + dışarıdaki gökyüzü.
+static func _close_sky() -> Image:
+	var img := D.new_img(168, 98)
+	_sky_rows(img, 0, 98)
+	D.rect(img, 0, 0, 168, 9, Pal.NAVY)
+	D.hline(img, 0, 8, 168, Pal.SLATE_DARK)
+	for x in range(8, 168, 44):
+		D.rect(img, x, 3, 22, 2, Pal.GRAY_LIGHT)
+		D.rect(img, x + 1, 3, 20, 1, Pal.WHITE)
+	_cloud(img, 40, 24)
+	_cloud(img, 128, 18)
+	return img
+
+
+## Arkadaki gümrük binası, tel çit, kolonlar ve sahanın asfaltı (üstü şeffaf).
+static func _close_hills() -> Image:
+	var w := 168
+	var img := D.new_img(w, 98)
+	# bina
+	D.rect(img, 0, 38, w, 36, Pal.CREAM)
+	D.rect(img, 0, 36, w, 3, Pal.SLATE_DARK)
+	D.hline(img, 0, 36, w, Pal.GRAY)
+	D.rect(img, 0, 70, w, 4, Pal.BROWN_LIGHT)
+	for x in range(18, w - 16, 34):
+		D.rect(img, x, 46, 16, 12, Pal.NAVY)
+		D.hline(img, x, 46, 16, Pal.SLATE)
+		D.rect(img, x, 58, 16, 2, Pal.TAN)
+		D.vline(img, x + 8, 46, 12, Pal.GRAY_LIGHT)
+		D.px(img, x + 2, 48, Pal.WHITE)
+	D.rect(img, 76, 52, 18, 22, Pal.BLUE_DARK)
+	D.rect(img, 78, 54, 14, 20, Pal.NAVY)
+	D.vline(img, 85, 54, 20, Pal.BLUE_DARK)
+	# asfalt
+	_asphalt(img, 74, 98, 5)
+	D.hline(img, 0, 74, w, Pal.BLACK)
+	# tel çit (şeffaf örgü)
+	for y in range(62, 80):
+		for x in w:
+			if (x + y) % 4 == 0 or (x - y + 400) % 4 == 0:
+				D.px(img, x, y, Pal.GRAY)
+	D.hline(img, 0, 62, w, Pal.GRAY_LIGHT)
+	for x in range(2, w, 24):
+		D.rect(img, x, 60, 2, 21, Pal.SLATE)
+	# kolonlar (pencere iç kenarları)
+	_column(img, 0, 0, 98, 9)
+	_column(img, 159, 0, 98, 9)
+	return img
+
+
+static func _close_road() -> Image:
+	var img := D.new_img(168, 17)
+	D.rect(img, 0, 0, 168, 17, Pal.SLATE)
+	D.hline(img, 0, 0, 168, Pal.GRAY)
+	D.rect(img, 0, 13, 168, 4, Pal.SLATE_DARK)
+	for x in range(0, 168, 42):
+		D.vline(img, x, 1, 12, Pal.SLATE_DARK)
+	for i in 120:
+		D.px(img, D.hash2(i, 1, 3, 168), 1 + D.hash2(i, 2, 4, 12), Pal.SLATE_DARK if i % 2 else Pal.GRAY)
+	D.hline(img, 0, 16, 168, Pal.BLACK)
 	return img
 
 
@@ -139,7 +160,6 @@ static func _glass_overlay() -> Image:
 	var h := 115
 	var img := D.new_img(w, h)
 	D.rect(img, 0, 0, w, h, Pal.BLUE, 0.10)
-	var n := 0
 	for g in [[45, 4], [140, 5], [250, 3]]:
 		for i in int(g[1]):
 			var x0: int = g[0] + i * 10
@@ -149,5 +169,133 @@ static func _glass_overlay() -> Image:
 			for y in range(y0, y1):
 				var x := x0 + (y1 - y) * 6 / 10
 				D.rect(img, x, y, sw, 1, Pal.WHITE, 0.22)
-			n += 1
+	return img
+
+
+# ---------------------------------------------------------------- Gümrük sahası (cam arkası)
+
+static func _text(img: Image, text: String, x0: int, y0: int, ci: int) -> void:
+	var glyphs: Dictionary = UiArt.GLYPHS.duplicate()
+	glyphs.merge(EXTRA_GLYPHS)
+	var k := 0
+	for ch in text:
+		var umlaut := ch == "Ü"
+		var key := "U" if umlaut else ch
+		var gl: Array = glyphs[key]
+		for gy in 7:
+			for gx in 5:
+				if gl[gy][gx] == "#":
+					D.px(img, x0 + k * 6 + gx, y0 + gy, ci)
+		if umlaut:
+			D.px(img, x0 + k * 6 + 1, y0 - 2, ci)
+			D.px(img, x0 + k * 6 + 3, y0 - 2, ci)
+		k += 1
+
+
+static func _yard_bg() -> Image:
+	var img := D.new_img(YARD_W, YARD_H)
+	_sky_rows(img, 0, 56)
+	_cloud(img, 232, 14)
+	_cloud(img, 290, 26)
+	# projektör direkleri
+	for mx in [8, 300]:
+		D.rect(img, mx, 8, 2, 66, Pal.SLATE_DARK)
+		D.vline(img, mx, 8, 66, Pal.SLATE)
+		D.rect(img, mx - 5, 4, 12, 5, Pal.NAVY)
+		D.hline(img, mx - 5, 4, 12, Pal.SLATE)
+		for k in 3:
+			D.rect(img, mx - 4 + k * 4, 6, 3, 2, Pal.YELLOW)
+	# bayrak direkleri + bayraklar (kırmızı zemin, hilal, yıldız)
+	for fx in [262, 280]:
+		D.vline(img, fx, 12, 48, Pal.GRAY_LIGHT)
+		D.px(img, fx, 11, Pal.YELLOW)
+		D.rect(img, fx + 1, 13, 17, 11, Pal.RED)
+		D.hline(img, fx + 1, 13, 17, Pal.HOT_RED)
+		D.disc(img, fx + 7, 18.5, 3.0, Pal.WHITE)
+		D.disc(img, fx + 8, 18.5, 2.4, Pal.RED)
+		D.px(img, fx + 12, 18, Pal.WHITE)
+		D.px(img, fx + 12, 19, Pal.WHITE)
+	# bina cephesi (kanopinin altında)
+	D.rect(img, 0, 55, YARD_W, 19, Pal.TAN)
+	D.rect(img, 0, 55, YARD_W, 3, Pal.BROWN)
+	D.rect(img, 0, 70, YARD_W, 4, Pal.BROWN_LIGHT)
+	for x in range(12, YARD_W - 20, 36):
+		D.rect(img, x, 60, 14, 8, Pal.NAVY)
+		D.hline(img, x, 60, 14, Pal.SLATE)
+		D.vline(img, x + 7, 60, 8, Pal.SLATE_DARK)
+	for dx in [124, 248]:
+		D.rect(img, dx, 58, 14, 16, Pal.BLUE_DARK)
+		D.rect(img, dx + 2, 60, 10, 14, Pal.NAVY)
+	# asfalt zemin
+	_asphalt(img, 74, YARD_H, 17)
+	D.hline(img, 0, 74, YARD_W, Pal.BLACK)
+	# tel çit
+	for y in range(70, 83):
+		for x in YARD_W:
+			if (x + y) % 4 == 0 or (x - y + 400) % 4 == 0:
+				D.px(img, x, y, Pal.GRAY)
+	D.hline(img, 0, 70, YARD_W, Pal.GRAY_LIGHT)
+	D.hline(img, 0, 82, YARD_W, Pal.SLATE)
+	for x in range(2, YARD_W, 24):
+		D.rect(img, x, 68, 2, 15, Pal.SLATE)
+	# şerit boyaları: bekleme şeridi ile bizim şerit arası kesik beyaz, kenarda sarı çizgi
+	for x in range(0, YARD_W, 12):
+		D.hline(img, x, 100, 7, Pal.GRAY_LIGHT)
+	D.hline(img, 0, 96, YARD_W, Pal.SLATE)
+	D.hline(img, 0, 112, YARD_W, Pal.YELLOW)
+	D.rect(img, 0, 113, YARD_W, 2, Pal.GRAY)
+	# kolonlar (kanopi taşıyıcı)
+	for cx in [20, 106, 192, 278]:
+		_column(img, cx, 53, 100, 6)
+	# kanopi: çatı + alın bandı + saçak altı gölgesi
+	D.rect(img, 0, 38, YARD_W, 3, Pal.GRAY_LIGHT)
+	D.hline(img, 0, 38, YARD_W, Pal.WHITE)
+	D.rect(img, 0, 41, YARD_W, 12, Pal.BLUE_DARK)
+	D.hline(img, 0, 41, YARD_W, Pal.BLUE)
+	D.hline(img, 0, 50, YARD_W, Pal.YELLOW)
+	D.hline(img, 0, 51, YARD_W, Pal.BROWN_DARK)
+	D.rect(img, 0, 53, YARD_W, 3, Pal.NAVY)
+	_text(img, "GÜMRÜK", 62, 44, Pal.WHITE)
+	_text(img, "GÜMRÜK", 232, 44, Pal.WHITE)
+	# bariyer direği (kol ayrı karelerle çizilir; mafsal BARRIER_PIVOT)
+	D.rect(img, 200, 92, 9, 17, Pal.GRAY_LIGHT)
+	D.rect(img, 200, 96, 9, 3, Pal.RED)
+	D.rect(img, 200, 102, 9, 3, Pal.RED)
+	D.vline(img, 208, 92, 17, Pal.GRAY)
+	D.rect(img, 198, 108, 13, 2, Pal.SLATE_DARK)
+	return img
+
+
+## Bariyer kolu karesi: mafsal (59,59), açı derece (0 = sola yatay, 90 = dik yukarı). Kırmızı-beyaz çizgili.
+static func _barrier(deg: float) -> Image:
+	var img := D.new_img(BARRIER_CANVAS, BARRIER_CANVAS)
+	var pivot := Vector2(59, 59)
+	var dir := Vector2(-cos(deg_to_rad(deg)), -sin(deg_to_rad(deg)))
+	var perp := Vector2(-dir.y, dir.x)
+	for s in range(0, BARRIER_ARM * 2):
+		var d := s * 0.5
+		for t: float in [-1.0, 0.0, 1.0]:
+			var p: Vector2 = pivot + dir * d + perp * t
+			D.px(img, int(floor(p.x)), int(floor(p.y)), Pal.RED if (int(d) / 6) % 2 == 0 else Pal.WHITE)
+	D.disc(img, 59, 59, 3.0, Pal.SLATE)
+	D.px(img, 58, 58, Pal.GRAY_LIGHT)
+	D.outline(img, Pal.BLACK)
+	return img
+
+
+## Şerit lambası 12x12: yeşil ok (geç) / kırmızı X (dur); on = yanık, off = sönük.
+static func _lamp(green: bool, on: bool) -> Image:
+	var img := D.new_img(12, 12)
+	D.rect(img, 0, 0, 12, 12, Pal.BLACK)
+	D.rect(img, 1, 1, 10, 10, Pal.NAVY)
+	if green:
+		var col := Pal.GREEN_LIGHT if on else Pal.GREEN_DARK
+		D.rect(img, 2, 5, 5, 2, col)
+		for k in 3:
+			D.vline(img, 7 + k, 3 + k, 6 - 2 * k, col)
+	else:
+		var col := Pal.HOT_RED if on else Pal.BROWN_DARK
+		for k in 7:
+			D.px(img, 2 + k, 2 + k, col)
+			D.px(img, 8 - k, 2 + k, col)
 	return img

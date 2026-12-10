@@ -314,11 +314,11 @@ func test_vehicle_exit_directions_and_window_clip() -> void:
 	var main := _new_main()
 	_begin_shift_and_arrive(main)
 	assert_true(main.scene_root.clip_contents, "pencere araç dışarı taşmasın diye kırpar")
-	assert_true(main.vehicle.position.x >= 0.0 and main.vehicle.position.x + main.vehicle.size.x <= main.WINDOW_SIZE.x, "araç pencerede durur")
+	assert_true(main.vehicle.position.x <= 0.0 and main.vehicle.position.x + main.vehicle.size.x >= main.WINDOW_SIZE.x, "yakın plan: araç durunca pencereyi doldurur")
 	var stop_x: float = main.vehicle.position.x
 	# GEÇ: araç sağa doğru gider
 	main.work_area.pass_button.pressed.emit()
-	main._tween.custom_step(main.VEHICLE_LEAVE_SECONDS * 0.8)
+	main._tween.custom_step(main.VEHICLE_PASS_SECONDS * 0.8)
 	assert_true(main.vehicle.position.x > stop_x, "GEÇ aracı sağa gider")
 	_free_main(main)
 	# GEÇME: araç geldiği yere, sola döner

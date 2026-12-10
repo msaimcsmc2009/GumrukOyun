@@ -1,41 +1,65 @@
 extends RefCounted
-## Araç sprite'ları (yandan görünüş, sağa bakar). Tek ışık yönü: sol-üst. Her araç 3-4 ton + siyah dış hat.
-## Boyutlar mantıksal piksel; oyunda ×4 gösterilir. Alt kenar tekerlek altı = zemin.
+## Araç sprite'ları (yandan görünüş, sağa bakar). Tek ışık yönü: sol-üst, 3-4 ton + siyah dış hat.
+##  - vehicle/*          : kulübe penceresindeki YAKIN PLAN (kabin/kapı/cam bölgesi büyük; sprite pencereden geniştir,
+##                         ekranda ×4; tür, kapı/kabin/teker biçimiyle ayırt edilir). Sürücü yok, cam karanlık + yansıma.
+##  - yard/*_mid, *_far  : gümrük sahasındaki (cam arkası) küçük araçlar: _mid = bariyerden geçen, _far = bekleyen kuyruk.
 
 const Pal := preload("res://tools/sprite_gen/palette.gd")
 const D := preload("res://tools/sprite_gen/draw.gd")
 
-const CAR_SIZE := Vector2i(64, 28)
-const TRUCK_SIZE := Vector2i(84, 35)
-const TRAILER_SIZE := Vector2i(150, 40)
+const CAR_SIZE := Vector2i(200, 84)
+const TRUCK_SIZE := Vector2i(236, 100)
+const TRAILER_SIZE := Vector2i(270, 100)
 
 
 static func generate() -> void:
 	D.save(_car(), "vehicle/car")
 	D.save(_truck(), "vehicle/truck")
 	D.save(_trailer_truck(), "vehicle/trailer_truck")
+	D.save(_mini_car(30, 14, 2.6), "yard/car_mid")
+	D.save(_mini_truck(44, 18, 3.0), "yard/truck_mid")
+	D.save(_mini_trailer(76, 20, 3.0), "yard/trailer_truck_mid")
+	D.save(_mini_car(20, 10, 1.8), "yard/car_far")
+	D.save(_mini_truck(30, 13, 2.2), "yard/truck_far")
+	D.save(_mini_trailer(52, 14, 2.2), "yard/trailer_truck_far")
 
 
-## Tekerlek: kaporta içinde çamurluk boşluğu (siyah), lastik, jant.
-static func _wheel(img: Image, cx: int, cy: int) -> void:
-	for y in range(cy - 7, cy + 1):
-		for x in range(cx - 7, cx + 8):
+# ---------------------------------------------------------------- Yakın plan parçaları
+
+## Büyük tekerlek: çamurluk boşluğu, lastik, jant, yarım piksel jant ışığı, vida noktaları.
+static func _big_wheel(img: Image, cx: int, cy: int, r: int) -> void:
+	for y in range(cy - r - 5, cy + 1):
+		for x in range(cx - r - 5, cx + r + 6):
 			var dx := x + 0.5 - cx
 			var dy := y + 0.5 - cy
-			if dx * dx + dy * dy <= 6.6 * 6.6 and img.get_pixel(x, y).a > 0.0:
+			if dx * dx + dy * dy <= (r + 3.6) * (r + 3.6) and x >= 0 and y >= 0 and x < img.get_width() \
+					and img.get_pixel(x, y).a > 0.0:
 				D.px(img, x, y, Pal.BLACK)
-	D.disc(img, cx, cy, 5.0, Pal.SLATE_DARK)
-	D.disc(img, cx, cy, 3.0, Pal.GRAY)
-	D.disc(img, cx, cy, 1.4, Pal.SLATE)
+	D.disc(img, cx, cy, r, Pal.SLATE_DARK)
+	D.disc(img, cx, cy, r * 0.62, Pal.GRAY)
+	D.disc(img, cx, cy, r * 0.48, Pal.SLATE)
+	D.disc(img, cx, cy, r * 0.22, Pal.GRAY_LIGHT)
+	# jant ışığı (sol-üst) ve vidalar
+	for k in 5:
+		var a := k * TAU / 5.0 + 0.3
+		D.px(img, cx + int(round(cos(a) * r * 0.36)), cy + int(round(sin(a) * r * 0.36)), Pal.SLATE_DARK)
+	for k in 6:
+		D.px(img, cx - int(r * 0.5) + k, cy - int(r * 0.5) + (6 - k) / 2, Pal.WHITE if k < 2 else Pal.GRAY_LIGHT)
 
 
-static func _window_poly(img: Image, x0: int, x1: int, y0: int, y1: int) -> void:
-	D.rect(img, x0, y0, x1 - x0, y1 - y0, Pal.GRAY_LIGHT)
-	# cam parlaması: sol-üstten çapraz iki çizgi
+## Karanlık yansımalı cam: koyu zemin, çapraz yansıma şeritleri. Sürücü yok.
+static func _glass(img: Image, x0: int, x1: int, y0: int, y1: int) -> void:
 	for y in range(y0, y1):
 		for x in range(x0, x1):
-			if (x + y) % 6 == 0:
-				D.px(img, x, y, Pal.WHITE)
+			var v := (x + y * 2) % 16
+			var ci := Pal.NAVY
+			if v < 3:
+				ci = Pal.SLATE_DARK
+			elif v == 3:
+				ci = Pal.SLATE
+			elif y < y0 + 2:
+				ci = Pal.SLATE_DARK
+			D.px(img, x, y, ci)
 
 
 static func _car() -> Image:
@@ -43,42 +67,47 @@ static func _car() -> Image:
 	var hi := Pal.BLUE
 	var base := Pal.BLUE_DARK
 	var shade := Pal.NAVY
-	# kabin (yamuk)
-	for y in range(3, 12):
-		var t := (y - 3) / 8.0
-		var l := int(round(22.0 - 6.0 * t))
-		var r := int(round(44.0 + 9.0 * t))
+	# kabin: yamuk, ön direk daha yatık
+	for y in range(8, 39):
+		var t := (y - 8) / 30.0
+		var l := int(round(66.0 - 32.0 * t))
+		var r := int(round(132.0 + 36.0 * t))
 		D.hline(img, l, y, r - l, base)
-	D.hline(img, 22, 3, 22, hi)
-	D.hline(img, 21, 4, 24, hi)
+	D.hline(img, 66, 8, 66, hi)
+	D.hline(img, 62, 9, 72, hi)
 	# gövde
-	D.rect(img, 2, 11, 60, 11, base)
-	D.hline(img, 3, 11, 58, hi)
-	D.hline(img, 2, 12, 60, hi)
-	D.hline(img, 2, 21, 60, shade)
-	D.round_corners(img, 2, 11, 60, 11)
-	# camlar (orta direk x 32..34)
-	for y in range(5, 11):
-		var t := (y - 3) / 8.0
-		var l := int(round(22.0 - 6.0 * t)) + 3
-		var r := int(round(44.0 + 9.0 * t)) - 3
-		for x in range(l, r):
-			if x >= 32 and x < 35:
-				continue
-			D.px(img, x, y, Pal.GRAY_LIGHT)
-			if (x + y) % 6 == 0:
-				D.px(img, x, y, Pal.WHITE)
-	# kapı çizgisi, kol
-	D.vline(img, 33, 13, 7, shade)
-	D.hline(img, 36, 14, 3, Pal.GRAY_LIGHT)
-	D.vline(img, 20, 13, 7, shade)
-	# tamponlar, farlar
-	D.rect(img, 60, 17, 3, 4, Pal.GRAY)
-	D.rect(img, 1, 17, 3, 4, Pal.GRAY)
-	D.rect(img, 58, 13, 4, 3, Pal.YELLOW)
-	D.rect(img, 2, 13, 3, 3, Pal.RED)
-	_wheel(img, 14, 22)
-	_wheel(img, 49, 22)
+	D.rect(img, 4, 38, 192, 31, base)
+	D.rect(img, 4, 38, 192, 3, hi)
+	D.hline(img, 4, 48, 192, hi)
+	D.rect(img, 4, 63, 192, 6, shade)
+	D.round_corners(img, 4, 38, 192, 31)
+	# camlar: orta direk (B) x 94..101
+	for y in range(13, 37):
+		var t := (y - 8) / 30.0
+		var l := int(round(66.0 - 32.0 * t)) + 6
+		var r := int(round(132.0 + 36.0 * t)) - 6
+		_glass(img, l, r, y, y + 1)
+	D.rect(img, 94, 13, 7, 24, base)
+	D.vline(img, 94, 13, 24, hi)
+	# kapı çizgileri, kollar, ayna, yakıt kapağı
+	D.vline(img, 60, 41, 23, shade)
+	D.vline(img, 94, 41, 23, shade)
+	D.vline(img, 150, 41, 23, shade)
+	D.rect(img, 104, 50, 10, 3, Pal.GRAY_LIGHT)
+	D.hline(img, 104, 53, 10, Pal.SLATE)
+	D.rect(img, 66, 50, 10, 3, Pal.GRAY_LIGHT)
+	D.hline(img, 66, 53, 10, Pal.SLATE)
+	D.rect(img, 150, 32, 12, 8, base)
+	D.rect(img, 152, 33, 9, 5, Pal.SLATE)
+	D.hline(img, 150, 32, 12, hi)
+	# ışıklar, tamponlar
+	D.rect(img, 188, 42, 9, 8, Pal.YELLOW)
+	D.rect(img, 188, 42, 9, 2, Pal.WHITE)
+	D.rect(img, 3, 42, 5, 8, Pal.RED)
+	D.rect(img, 191, 56, 7, 8, Pal.GRAY)
+	D.rect(img, 2, 56, 7, 8, Pal.GRAY)
+	_big_wheel(img, 38, 66, 15)
+	_big_wheel(img, 160, 66, 15)
 	D.outline(img, Pal.BLACK)
 	return img
 
@@ -86,110 +115,190 @@ static func _car() -> Image:
 static func _truck() -> Image:
 	var img := D.new_img(TRUCK_SIZE.x, TRUCK_SIZE.y)
 	# şasi
-	D.rect(img, 2, 25, 80, 3, Pal.SLATE_DARK)
+	D.rect(img, 1, 66, 232, 6, Pal.SLATE_DARK)
 	# kasa (tahta paneller)
-	D.rect(img, 2, 3, 54, 22, Pal.TAN)
-	D.hline(img, 2, 3, 54, Pal.CREAM)
-	D.hline(img, 2, 4, 54, Pal.CREAM)
-	D.hline(img, 2, 24, 54, Pal.BROWN_LIGHT)
-	for k in range(0, 10):
-		D.vline(img, 2 + k * 6, 5, 19, Pal.BROWN_LIGHT)
-	D.rect(img, 2, 15, 54, 2, Pal.ORANGE_BROWN)
-	D.vline(img, 2, 3, 22, Pal.BROWN_LIGHT)
-	D.vline(img, 55, 3, 22, Pal.BROWN_LIGHT)
-	# egzoz
-	D.rect(img, 58, 3, 2, 8, Pal.GRAY)
-	D.vline(img, 58, 3, 8, Pal.GRAY_LIGHT)
+	D.rect(img, 1, 8, 118, 58, Pal.TAN)
+	D.rect(img, 1, 8, 118, 4, Pal.CREAM)
+	D.rect(img, 1, 62, 118, 4, Pal.BROWN_LIGHT)
+	for k in range(0, 15):
+		D.vline(img, 1 + k * 8, 12, 50, Pal.BROWN_LIGHT)
+	D.rect(img, 1, 34, 118, 4, Pal.ORANGE_BROWN)
+	D.vline(img, 1, 8, 58, Pal.BROWN_LIGHT)
+	D.vline(img, 118, 8, 58, Pal.BROWN_LIGHT)
+	# yakıt deposu
+	D.rect(img, 70, 72, 40, 12, Pal.GRAY)
+	D.hline(img, 70, 72, 40, Pal.GRAY_LIGHT)
+	D.hline(img, 70, 83, 40, Pal.SLATE)
 	# kabin + kaput
-	D.rect(img, 57, 10, 16, 16, Pal.ORANGE)
-	D.hline(img, 57, 10, 16, Pal.AMBER)
-	D.hline(img, 57, 11, 16, Pal.AMBER)
-	D.rect(img, 73, 17, 10, 9, Pal.ORANGE)
-	D.hline(img, 73, 17, 10, Pal.AMBER)
-	D.hline(img, 57, 25, 26, Pal.BRICK)
-	D.round_corners(img, 57, 10, 16, 16)
-	# cam (ön camın üst-sağı eğik)
-	for y in range(12, 19):
-		var r := 72 - maxi(0, y - 12) * 0
-		var l := 62
-		var rr := 71 - (1 if y == 12 else 0)
-		D.hline(img, l, y, rr - l, Pal.GRAY_LIGHT)
-		for x in range(l, rr):
-			if (x + y) % 6 == 0:
-				D.px(img, x, y, Pal.WHITE)
-	D.vline(img, 60, 12, 12, Pal.BRICK)
-	D.hline(img, 78, 19, 3, Pal.BRICK)
+	D.rect(img, 122, 18, 82, 52, Pal.ORANGE)
+	D.rect(img, 122, 18, 82, 4, Pal.AMBER)
+	D.rect(img, 204, 40, 28, 30, Pal.ORANGE)
+	D.rect(img, 204, 40, 28, 3, Pal.AMBER)
+	D.rect(img, 122, 64, 110, 6, Pal.BRICK)
+	D.round_corners(img, 122, 18, 82, 52)
+	# kapı camı (ön direk eğik)
+	for y in range(25, 49):
+		var l := 134
+		var r := 192 + (y - 25) / 4
+		_glass(img, l, r, y, y + 1)
+	D.vline(img, 130, 24, 40, Pal.BRICK)
+	D.vline(img, 200, 24, 40, Pal.BRICK)
+	D.rect(img, 134, 54, 9, 3, Pal.GRAY_LIGHT)
+	D.hline(img, 134, 57, 9, Pal.SLATE)
+	# ayna
+	D.rect(img, 196, 26, 8, 16, Pal.SLATE_DARK)
+	D.rect(img, 197, 27, 6, 13, Pal.SLATE)
+	# basamaklar
+	D.rect(img, 132, 72, 28, 3, Pal.GRAY)
+	D.rect(img, 132, 82, 28, 3, Pal.GRAY)
+	D.rect(img, 132, 72, 3, 13, Pal.SLATE_DARK)
+	D.rect(img, 157, 72, 3, 13, Pal.SLATE_DARK)
 	# ışık, tampon
-	D.rect(img, 80, 19, 3, 3, Pal.YELLOW)
-	D.rect(img, 80, 23, 3, 3, Pal.GRAY)
-	D.rect(img, 1, 21, 2, 3, Pal.RED)
-	_wheel(img, 13, 29)
-	_wheel(img, 25, 29)
-	_wheel(img, 70, 29)
+	D.rect(img, 224, 50, 8, 8, Pal.YELLOW)
+	D.rect(img, 224, 50, 8, 2, Pal.WHITE)
+	D.rect(img, 220, 62, 12, 8, Pal.GRAY)
+	D.rect(img, 1, 54, 3, 8, Pal.RED)
+	_big_wheel(img, 40, 80, 17)
+	_big_wheel(img, 78, 80, 17)
+	_big_wheel(img, 206, 80, 17)
 	D.outline(img, Pal.BLACK)
 	return img
 
 
 static func _trailer_truck() -> Image:
 	var img := D.new_img(TRAILER_SIZE.x, TRAILER_SIZE.y)
-	# şasi kirişi
-	D.rect(img, 2, 29, 108, 3, Pal.SLATE_DARK)
-	D.rect(img, 106, 29, 42, 3, Pal.SLATE_DARK)
+	# şasi
+	D.rect(img, 1, 66, 266, 6, Pal.SLATE_DARK)
 	# konteyner (oluklu sac)
-	D.rect(img, 2, 3, 106, 26, Pal.GRAY_LIGHT)
-	for x in range(2, 108):
+	D.rect(img, 1, 6, 150, 60, Pal.GRAY_LIGHT)
+	for x in range(1, 151):
 		if x % 4 == 0:
-			D.vline(img, x, 3, 26, Pal.GRAY)
+			D.vline(img, x, 6, 60, Pal.GRAY)
 		elif x % 4 == 1:
-			D.vline(img, x, 3, 26, Pal.WHITE)
-	D.hline(img, 2, 3, 106, Pal.WHITE)
-	D.hline(img, 2, 28, 106, Pal.SLATE)
-	# mor bant
-	D.rect(img, 2, 12, 106, 8, Pal.PURPLE)
-	D.hline(img, 2, 12, 106, Pal.MAGENTA)
-	D.hline(img, 2, 19, 106, Pal.BROWN_DARK)
-	# arka kapı kilit çubukları
-	D.rect(img, 2, 3, 3, 26, Pal.SLATE)
-	D.vline(img, 3, 5, 22, Pal.GRAY)
-	# destek ayağı + bağlantı
-	D.rect(img, 82, 32, 2, 7, Pal.GRAY)
-	D.rect(img, 100, 32, 12, 2, Pal.SLATE)
-	D.rect(img, 108, 15, 4, 16, Pal.SLATE_DARK)
+			D.vline(img, x, 6, 60, Pal.WHITE)
+	D.rect(img, 1, 6, 150, 3, Pal.WHITE)
+	D.rect(img, 1, 62, 150, 4, Pal.SLATE)
+	D.rect(img, 1, 28, 150, 16, Pal.PURPLE)
+	D.hline(img, 1, 28, 150, Pal.MAGENTA)
+	D.hline(img, 1, 29, 150, Pal.MAGENTA)
+	D.hline(img, 1, 43, 150, Pal.BROWN_DARK)
+	# bağlantı plakası
+	D.rect(img, 146, 60, 28, 8, Pal.SLATE_DARK)
 	# egzoz
-	D.rect(img, 113, 1, 2, 8, Pal.GRAY)
-	D.vline(img, 113, 1, 8, Pal.GRAY_LIGHT)
-	# kabin
-	D.rect(img, 112, 7, 24, 24, Pal.RED_DARK)
-	D.hline(img, 112, 7, 24, Pal.RED)
-	D.hline(img, 112, 8, 24, Pal.RED)
-	D.vline(img, 112, 9, 22, Pal.RED)
-	D.hline(img, 112, 30, 24, Pal.BROWN)
-	D.round_corners(img, 112, 7, 24, 24)
-	# kaput
-	D.rect(img, 136, 17, 12, 14, Pal.RED_DARK)
-	D.hline(img, 136, 17, 12, Pal.RED)
-	D.hline(img, 136, 30, 12, Pal.BROWN)
-	# camlar
-	for y in range(10, 20):
-		var l := 124
-		var r := 135 - (1 if y == 10 else 0)
-		D.hline(img, l, y, r - l, Pal.GRAY_LIGHT)
-		for x in range(l, r):
-			if (x + y) % 6 == 0:
-				D.px(img, x, y, Pal.WHITE)
-	D.vline(img, 120, 10, 20, Pal.BROWN)
-	D.hline(img, 115, 21, 4, Pal.RED)
+	D.rect(img, 150, 0, 4, 62, Pal.GRAY)
+	D.vline(img, 150, 0, 62, Pal.GRAY_LIGHT)
 	# yakıt deposu
-	D.rect(img, 114, 27, 12, 5, Pal.GRAY)
-	D.hline(img, 114, 27, 12, Pal.GRAY_LIGHT)
+	D.rect(img, 170, 74, 44, 14, Pal.GRAY)
+	D.hline(img, 170, 74, 44, Pal.GRAY_LIGHT)
+	D.hline(img, 170, 87, 44, Pal.SLATE)
+	# kabin (yatak bölümü yüksek) + kaput
+	D.rect(img, 156, 6, 80, 64, Pal.RED_DARK)
+	D.rect(img, 156, 6, 80, 4, Pal.RED)
+	D.rect(img, 156, 6, 3, 60, Pal.RED)
+	D.rect(img, 236, 38, 32, 32, Pal.RED_DARK)
+	D.rect(img, 236, 38, 32, 3, Pal.RED)
+	D.rect(img, 156, 64, 112, 6, Pal.BROWN)
+	D.round_corners(img, 156, 6, 80, 64)
+	# yatak camı (küçük) + kapı camı
+	_glass(img, 164, 186, 22, 38)
+	for y in range(18, 46):
+		_glass(img, 192, 232 + (y - 18) / 6, y, y + 1)
+	D.vline(img, 189, 16, 48, Pal.BROWN)
+	D.vline(img, 234, 16, 48, Pal.BROWN)
+	D.rect(img, 194, 52, 10, 3, Pal.GRAY_LIGHT)
+	D.hline(img, 194, 55, 10, Pal.SLATE)
+	# ayna
+	D.rect(img, 238, 16, 9, 20, Pal.SLATE_DARK)
+	D.rect(img, 239, 17, 7, 17, Pal.SLATE)
+	# basamaklar
+	D.rect(img, 196, 72, 24, 3, Pal.GRAY)
+	D.rect(img, 196, 82, 24, 3, Pal.GRAY)
+	D.rect(img, 196, 72, 3, 13, Pal.SLATE_DARK)
+	D.rect(img, 217, 72, 3, 13, Pal.SLATE_DARK)
 	# ışık, tampon
-	D.rect(img, 146, 20, 3, 3, Pal.YELLOW)
-	D.rect(img, 146, 26, 3, 5, Pal.GRAY)
-	D.rect(img, 1, 30, 3, 3, Pal.RED)
-	_wheel(img, 14, 34)
-	_wheel(img, 26, 34)
-	_wheel(img, 38, 34)
-	_wheel(img, 125, 34)
-	_wheel(img, 139, 34)
+	D.rect(img, 260, 46, 8, 8, Pal.YELLOW)
+	D.rect(img, 260, 46, 8, 2, Pal.WHITE)
+	D.rect(img, 256, 62, 12, 8, Pal.GRAY)
+	_big_wheel(img, 40, 80, 17)
+	_big_wheel(img, 78, 80, 17)
+	_big_wheel(img, 184, 80, 17)
+	_big_wheel(img, 248, 80, 17)
+	D.outline(img, Pal.BLACK)
+	return img
+
+
+# ---------------------------------------------------------------- Saha (uzak) araçları
+
+static func _mini_wheel(img: Image, cx: float, cy: float, r: float) -> void:
+	D.disc(img, cx, cy, r, Pal.SLATE_DARK)
+	if r >= 2.2:
+		D.disc(img, cx, cy, r * 0.5, Pal.GRAY)
+
+
+static func _mini_car(w: int, h: int, r: float) -> Image:
+	var img := D.new_img(w, h)
+	var cy := h - 1 - r
+	var body_top := int(cy - r * 1.1)
+	D.rect(img, 1, body_top, w - 2, int(h - 1 - body_top - r * 0.6), Pal.BLUE_DARK)
+	D.hline(img, 1, body_top, w - 2, Pal.BLUE)
+	D.round_corners(img, 1, body_top, w - 2, int(h - 1 - body_top - r * 0.6))
+	for y in range(1, body_top):
+		var inset := int(round((body_top - y) * 0.6))
+		D.hline(img, int(w * 0.28) + inset, y, int(w * 0.46) - inset * 2 + int(w * 0.1), Pal.BLUE_DARK)
+		if y > 1:
+			D.hline(img, int(w * 0.28) + inset + 1, y, int(w * 0.46) - inset * 2 + int(w * 0.1) - 2, Pal.NAVY)
+	D.hline(img, int(w * 0.28) + 1, 1, int(w * 0.46), Pal.BLUE)
+	D.px(img, w - 2, body_top + 1, Pal.YELLOW)
+	D.px(img, 1, body_top + 1, Pal.RED)
+	_mini_wheel(img, w * 0.24, cy, r)
+	_mini_wheel(img, w * 0.76, cy, r)
+	D.outline(img, Pal.BLACK)
+	return img
+
+
+static func _mini_truck(w: int, h: int, r: float) -> Image:
+	var img := D.new_img(w, h)
+	var cy := h - 1 - r
+	var chassis_y := int(cy - r * 0.4)
+	var box_w := int(w * 0.6)
+	D.rect(img, 1, chassis_y, w - 2, 2, Pal.SLATE_DARK)
+	D.rect(img, 1, 1, box_w, chassis_y - 1, Pal.TAN)
+	D.hline(img, 1, 1, box_w, Pal.CREAM)
+	D.hline(img, 1, chassis_y - 1, box_w, Pal.BROWN_LIGHT)
+	for x in range(5, box_w, 5):
+		D.vline(img, x, 2, chassis_y - 3, Pal.BROWN_LIGHT)
+	var cab_x := box_w + 2
+	D.rect(img, cab_x, int(h * 0.3), w - 1 - cab_x, chassis_y + 2 - int(h * 0.3), Pal.ORANGE)
+	D.hline(img, cab_x, int(h * 0.3), w - 1 - cab_x, Pal.AMBER)
+	D.rect(img, cab_x + 2, int(h * 0.3) + 2, int((w - cab_x) * 0.4), int(h * 0.2), Pal.NAVY)
+	D.px(img, w - 2, chassis_y - 1, Pal.YELLOW)
+	_mini_wheel(img, w * 0.18, cy, r)
+	_mini_wheel(img, w * 0.36, cy, r)
+	_mini_wheel(img, w * 0.84, cy, r)
+	D.outline(img, Pal.BLACK)
+	return img
+
+
+static func _mini_trailer(w: int, h: int, r: float) -> Image:
+	var img := D.new_img(w, h)
+	var cy := h - 1 - r
+	var chassis_y := int(cy - r * 0.4)
+	var box_w := int(w * 0.72)
+	D.rect(img, 1, chassis_y, w - 2, 2, Pal.SLATE_DARK)
+	D.rect(img, 1, 1, box_w, chassis_y - 1, Pal.GRAY_LIGHT)
+	for x in range(1, box_w, 3):
+		D.vline(img, x, 2, chassis_y - 3, Pal.GRAY)
+	D.hline(img, 1, 1, box_w, Pal.WHITE)
+	D.rect(img, 1, int(h * 0.33), box_w, int(h * 0.2), Pal.PURPLE)
+	var cab_x := box_w + 2
+	D.rect(img, cab_x, int(h * 0.2), w - 1 - cab_x, chassis_y + 2 - int(h * 0.2), Pal.RED_DARK)
+	D.hline(img, cab_x, int(h * 0.2), w - 1 - cab_x, Pal.RED)
+	D.rect(img, cab_x + 2, int(h * 0.3), int((w - cab_x) * 0.4), int(h * 0.18), Pal.NAVY)
+	D.px(img, w - 2, chassis_y - 1, Pal.YELLOW)
+	_mini_wheel(img, w * 0.12, cy, r)
+	_mini_wheel(img, w * 0.22, cy, r)
+	_mini_wheel(img, w * 0.32, cy, r)
+	_mini_wheel(img, w * 0.82, cy, r)
+	_mini_wheel(img, w * 0.93, cy, r)
 	D.outline(img, Pal.BLACK)
 	return img

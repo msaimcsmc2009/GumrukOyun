@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bin44xreoj6te"
-path="res://.godot/imported/road.png-bdee8ffcc7ed83abde06ec6a00a38597.ctex"
+uid="uid://dgm3uhqic3r73"
+path="res://.godot/imported/truck_far.png-da6b0868473ca3305fdf0573d69baee2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/generated/env/road.png"
-dest_files=["res://.godot/imported/road.png-bdee8ffcc7ed83abde06ec6a00a38597.ctex"]
+source_file="res://assets/generated/yard/truck_far.png"
+dest_files=["res://.godot/imported/truck_far.png-da6b0868473ca3305fdf0573d69baee2.ctex"]
 
 [params]
 

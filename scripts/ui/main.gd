@@ -18,7 +18,7 @@ extends Control
 
 const SCREEN := Vector2(1920, 1080)
 const WINDOW_SIZE := Vector2(672, 460)        # sol üst bölme: pencere (aracın durduğu yer)
-const OUTSIDE_SIZE := Vector2(1920, 460)      # dış görünüm tüm üst şerit: sağ üst cam (BoothGlass) arkası da görünür
+const YARD_POS := Vector2(672, 0)              # sağ üst cam arkası: gümrük sahası (YardView)
 const WORK_Y := 460.0                         # alt satırın üst kenarı
 const FRAME_WIDTH := 16.0                     # pencere çerçevesi kalınlığı (4 mantıksal piksel)
 const GROUND_Y := 392.0                       # platform üst yüzeyi (araç tekerlekleri buraya basar)
@@ -26,10 +26,13 @@ const PLATFORM_HEIGHT := 16.0
 
 const VEHICLE_ARRIVE_SECONDS := 2.5
 const VEHICLE_LEAVE_SECONDS := 1.5            # GEÇME: sola geri dönüş
-const VEHICLE_PASS_SECONDS := 2.5             # GEÇ: camın arkasından sağa geçip çıkış (daha uzun yol)
+const VEHICLE_PASS_SECONDS := 1.2             # GEÇ: araç pencereden sağa çıkar; sonra sahada YardView devralır
 const SEAL_LABEL_SIZE := Vector2(176, 32)
+const SPRITE_VIEW_OFFSET := {  # yakın plan: sprite'ın pencerede görünen sol kenarı (mantıksal px); kabin/kapı bölgesi ortada kalır
+	"Araba": 16, "Kamyon": 66, "Tır": 100,
+}
 const SPRITE_SEAL_POS := {  # mühür etiketinin sprite üzerindeki konumu (tür adı -> sol-üst, ekran pikseli)
-	"Araba": Vector2(40, 48), "Kamyon": Vector2(20, 36), "Tır": Vector2(130, 44),
+	"Araba": Vector2(304, 208), "Kamyon": Vector2(280, 104), "Tır": Vector2(416, 128),
 }
 
 const COLOR_SKY := Color(0.55, 0.70, 0.82)
@@ -48,6 +51,7 @@ var seal_label: Panel            # scene.seal İNCELE hedefi, araçla birlikte h
 var seal_text: Label
 var scale_platform: Control      # tartı platformu (her gün çizilir; ağırlık kuralı yoksa yalnız zemin gibi durur)
 var scale_platform_label: Label
+var yard: YardView                 # sağ üst cam arkası: gümrük sahası, bariyer, kuyruk
 var glass: BoothGlass
 var work_area: WorkArea
 var day: DayState
@@ -62,6 +66,7 @@ var _stop_x := 0.0
 
 func _ready() -> void:
 	_build_window()
+	_build_yard()
 	_build_glass()
 	_build_work_area()
 	career.new_game()
@@ -107,6 +112,8 @@ func _start_day() -> void:
 	work_area.configure_day(day.rules, career.day_number)
 	_setup_scene_for_rules()
 	vehicle.visible = false
+	yard.reset()
+	_update_queue()
 	_update_info()
 	work_area.show_bulletin(career.current_rules(), career.day_number, career.money, _bulletin_extra())
 
@@ -124,6 +131,7 @@ func _next_vehicle() -> void:
 	work_area.clear_cards()
 	work_area.set_stamps_enabled(false)
 	_update_info()
+	_update_queue()
 	var c := day.current_case()
 	if c == null:
 		_show_summary()
@@ -151,18 +159,22 @@ func _on_decision(pass_it: bool, marked_reason: String) -> void:
 	if _leaving or day.is_finished():
 		return
 	work_area.set_stamps_enabled(false)
+	var vehicle_type := day.current_case().vehicle_type if day.current_case() != null else "Araba"
 	var res := day.submit_decision(pass_it, marked_reason)
 	work_area.show_result(res)
 	work_area.clear_cards()
 	_update_info()
 	_leaving = true
-	# GEÇ: araç sağa, camın arkasından geçip çıkar; GEÇME: geldiği yere, sola geri döner
-	var target_x := OUTSIDE_SIZE.x + 20.0 if pass_it else -vehicle.size.x - 20.0
+	_update_queue()
+	# GEÇ: araç pencereden sağa çıkar, gümrük sahasında bariyerden geçer; GEÇME: geldiği yere, sola geri döner
+	var target_x := WINDOW_SIZE.x + 20.0 if pass_it else -vehicle.size.x - 20.0
 	var secs := VEHICLE_PASS_SECONDS if pass_it else VEHICLE_LEAVE_SECONDS
 	_kill_tween()
 	_tween = create_tween()
 	_tween.tween_property(vehicle, "position:x", target_x, secs) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if pass_it:
+		_tween.tween_callback(yard.pass_vehicle.bind(vehicle_type))
 	_tween.tween_callback(_on_vehicle_left)
 
 
@@ -172,6 +184,15 @@ func _on_vehicle_left() -> void:
 		_show_summary()
 	else:
 		_next_vehicle()
+
+
+## Bekleyen araç kuyruğu: sıradaki araçlardan (şu anki hariç) en fazla YardView.QUEUE_MAX tanesi sahada görünür.
+func _update_queue() -> void:
+	var types: Array[String] = []
+	if day != null and not day.is_finished():
+		for i in range(day.vehicle_number(), day.total_vehicles()):
+			types.append(day.cases[i].vehicle_type)
+	yard.set_queue(types)
 
 
 ## Gün bitti: kariyere işler; iflas/7. gün ise oyun sonu ekranı, değilse gün sonu özeti.
@@ -220,13 +241,13 @@ func _kill_tween() -> void:
 func _build_window() -> void:
 	scene_root = Control.new()
 	scene_root.name = "Window"
-	scene_root.size = OUTSIDE_SIZE
+	scene_root.size = WINDOW_SIZE
 	scene_root.clip_contents = true
 	add_child(scene_root)
 
-	_env_layer("Sky", "env/sky", Vector2.ZERO, OUTSIDE_SIZE, COLOR_SKY)
-	_env_layer("Hills", "env/hills", Vector2(0, 248), Vector2(OUTSIDE_SIZE.x, 144), COLOR_HILLS)
-	_env_layer("Road", "env/road", Vector2(0, GROUND_Y), Vector2(OUTSIDE_SIZE.x, OUTSIDE_SIZE.y - GROUND_Y), COLOR_ROAD)
+	_env_layer("Sky", "env/close_sky", Vector2.ZERO, Vector2(WINDOW_SIZE.x, GROUND_Y), COLOR_SKY)
+	_env_layer("Hills", "env/close_hills", Vector2.ZERO, Vector2(WINDOW_SIZE.x, GROUND_Y), COLOR_HILLS)
+	_env_layer("Road", "env/close_road", Vector2(0, GROUND_Y), Vector2(WINDOW_SIZE.x, WINDOW_SIZE.y - GROUND_Y), COLOR_ROAD)
 	_build_scale()
 	_build_vehicle()
 
@@ -257,6 +278,13 @@ func _env_layer(node_name: String, art_id: String, pos: Vector2, sz: Vector2, fa
 	scene_root.add_child(s)
 
 
+## Gümrük sahası: sağ üst camın arkasında (kanopi, bariyer, kuyruk). Cam (BoothGlass) bunun üstüne çizilir.
+func _build_yard() -> void:
+	yard = YardView.new()
+	yard.position = YARD_POS
+	add_child(yard)
+
+
 ## Sağ üst cam: dış görünümün üstüne cam tonu, yansıma çizgileri, çerçeve ve bilgi panosu.
 func _build_glass() -> void:
 	glass = BoothGlass.new()
@@ -277,7 +305,7 @@ func _build_scale() -> void:
 	scale_platform_label.text = "TARTI"
 	scale_platform_label.position = Vector2(20, GROUND_Y + 14)
 	Art.use_value_font(scale_platform_label, 22)
-	scale_platform_label.add_theme_color_override("font_color", COLOR_PLATFORM.lightened(0.3))
+	scale_platform_label.add_theme_color_override("font_color", Color(0.996, 0.906, 0.380))
 	scale_platform_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	scale_platform_label.visible = false
 	scene_root.add_child(scale_platform_label)
@@ -359,11 +387,13 @@ func _layout_vehicle(type_name: String, color: Color) -> void:
 	var dark := color.darkened(0.30)
 	var seal_pos := Vector2.ZERO
 	var sz := Vector2.ZERO
+	var view_off := -1.0  # yakın plan sprite'ı: pencerede görünen sol kenar (px); < 0 = placeholder (ortala)
 	var spr := Art.sprite(GameData.VEHICLE_SPRITES.get(type_name, GameData.VEHICLE_SPRITES["Araba"]), "Sprite")
 	if spr != null:
 		v.add_child(spr)
 		sz = spr.size
 		seal_pos = SPRITE_SEAL_POS.get(type_name, SPRITE_SEAL_POS["Araba"])
+		view_off = float(SPRITE_VIEW_OFFSET.get(type_name, SPRITE_VIEW_OFFSET["Araba"]) * GameData.PIXEL_SCALE)
 		type_name = ""
 	match type_name:
 		"":
@@ -407,9 +437,16 @@ func _layout_vehicle(type_name: String, color: Color) -> void:
 	vehicle.size = sz
 	vehicle_visual.size = sz
 	vehicle_hit.size = sz
+	vehicle_hit.position = Vector2.ZERO
 	seal_label.position = seal_pos
-	# Araç tartı platformunun üstünde, pencerenin ortasında durur (en uzun araç da sığar)
-	_stop_x = (WINDOW_SIZE.x - sz.x) / 2.0
+	if view_off >= 0.0:
+		# yakın plan: araç pencereden geniştir; durunca kabin/kapı bölgesi pencerede görünür, İNCELE alanı yalnız görünen kısım
+		_stop_x = -view_off
+		vehicle_hit.position = Vector2(view_off, 0)
+		vehicle_hit.size = Vector2(minf(WINDOW_SIZE.x, sz.x - view_off), sz.y)
+	else:
+		# Placeholder: araç pencerenin ortasında durur
+		_stop_x = (WINDOW_SIZE.x - sz.x) / 2.0
 	vehicle.position = Vector2(vehicle.position.x, GROUND_Y - sz.y)
 
 

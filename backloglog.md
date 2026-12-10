@@ -11,6 +11,21 @@ Kayıt şablonu:
 - **Notlar:** (varsa) önemli kararlar
 -->
 
+## 2026-12-10 — Gümrük sahası: yakın plan araç + gümrük arka planı
+- **Özet:** Kullanıcı isteği: otoban yerine gümrük görünümü, araç kabine yanaşmış yakın plan (sürücü yok). Sol pencere:
+  araba/kamyon/tır kabin-kapı yakın plan sprite'ları (cam karanlık), mühür etiketi görünür/tıklanır, zeminde okunur
+  TARTI plakası; arka plan kanopi altı, bina, çit. Sağ cam: yeni `scripts/ui/yard_view.gd` (`YardView`): kanopi +
+  "GÜMRÜK" tabelaları, kolonlar, bina, tel çit, bayrak ve projektör direkleri, şerit lambası (kırmızı X / yeşil ok),
+  7 kareli bariyer kolu (GEÇ'te kalkar/iner), en fazla 3 araçlık kuyruk (kalan araca göre). GEÇ'te araç pencereden
+  çıkar, sahada küçük sprite'la bariyerden geçer; sıradaki araç beklemeden yanaşır. 161/161 test (8 yeni,
+  `tests/test_yard.gd`). `kodlama-ajani` yaptı, orkestratör kontrol etti.
+- **Değişen dosyalar:** yeni `scripts/ui/yard_view.gd`, `tests/test_yard.gd`; `scripts/ui/main.gd`,
+  `tools/sprite_gen/{vehicles,env_art}.gd`, `assets/generated/` (eski env/sky|hills|road ve tam boy araçlar silindi),
+  `tests/test_ui_flow.gd`, `CLAUDE.md`/`AGENTS.md`
+- **Notlar:** Yakın plandan sahaya geçişte araç ölçeği değişir (tasarım tercihi). Kuyruk/saha araçları küçük ve az
+  detaylı; bayraklar sıkışık. `backloglog.md` girintileri iki kez sekmeye dönmüştü; büyük ihtimalle Godot editörünün
+  metin editöründe açık olduğu için (Convert Indent on Save). Geri alındı.
+
 ## 2026-12-10 — Faz 4a (görsel): piksel art sprite'lar, font, asset altyapısı
 - **Özet:** Kullanıcı kararları: karma yol, sprite'ları Claude koddan üretir, depo herkese açık → yalnız serbest lisans.
   `tools/sprite_gen/` (Godot headless betiği, deterministik) 38 PNG üretir: araba, kamyon, tır+dorse, gökyüzü/tepe/yol,

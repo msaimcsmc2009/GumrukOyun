@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b5k157ueec8t7"
-path="res://.godot/imported/sky.png-66396616fae40a980c440217e517e0d8.ctex"
+uid="uid://bpdfv08d52x4i"
+path="res://.godot/imported/barrier_4.png-5578fb9a9cc97f890076daf9ba61f2c0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/generated/env/sky.png"
-dest_files=["res://.godot/imported/sky.png-66396616fae40a980c440217e517e0d8.ctex"]
+source_file="res://assets/generated/yard/barrier_4.png"
+dest_files=["res://.godot/imported/barrier_4.png-5578fb9a9cc97f890076daf9ba61f2c0.ctex"]
 
 [params]
 

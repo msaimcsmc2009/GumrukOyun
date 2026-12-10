@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bar6yepsv8v1i"
-path="res://.godot/imported/hills.png-11ace0c0282f734a7242a2f2a43e2f6c.ctex"
+uid="uid://cq2y0l1aahjb0"
+path="res://.godot/imported/lamp_green_off.png-f05966e2a24cd728de543cd7794b2e6f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/generated/env/hills.png"
-dest_files=["res://.godot/imported/hills.png-11ace0c0282f734a7242a2f2a43e2f6c.ctex"]
+source_file="res://assets/generated/yard/lamp_green_off.png"
+dest_files=["res://.godot/imported/lamp_green_off.png-f05966e2a24cd728de543cd7794b2e6f.ctex"]
 
 [params]
 
