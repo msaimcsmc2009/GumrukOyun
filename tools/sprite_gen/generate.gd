@@ -8,6 +8,7 @@ const D := preload("res://tools/sprite_gen/draw.gd")
 const Vehicles := preload("res://tools/sprite_gen/vehicles.gd")
 const EnvArt := preload("res://tools/sprite_gen/env_art.gd")
 const UiArt := preload("res://tools/sprite_gen/ui_art.gd")
+const TopdownArt := preload("res://tools/sprite_gen/topdown_art.gd")
 
 
 func _init() -> void:
@@ -15,6 +16,7 @@ func _init() -> void:
 	Vehicles.generate()
 	EnvArt.generate()
 	UiArt.generate()
+	TopdownArt.generate()
 	print("Sprite'lar üretildi: ", D.OUT_DIR)
 	quit()
 

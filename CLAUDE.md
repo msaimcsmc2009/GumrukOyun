@@ -47,7 +47,7 @@ Komut satırından çalıştırırken `BECKETT_ENABLE=0` ver (açık editördeki
 - `scenes/main.tscn` — ana sahne (UI `scripts/ui/main.gd` içinde koddan kurulur)
 - `scripts/data/` — sabit veriler (`GameData`), `scripts/logic/` — sahneden bağımsız oyun mantığı
   (`VehicleCase`, `RuleChecker`, `CaseGenerator`, `DayState`, `DayRules`, `CareerState`), `scripts/ui/` — arayüz
-  (`main`, `BoothGlass`, `WorkArea`, `DocumentDesk`, `DocumentCard`, `InspectOverlay`, `YardView`, `Art`)
+  (`main`, `DeviceStrip`, `WorkArea`, `DocumentDesk`, `DocumentCard`, `InspectOverlay`, `YardView`, `Art`)
 - `data/days/day_01..07.tres` — günlük kural ilerlemesi ve Gümrük Bülteni metinleri (`DayRules` Resource)
 - `assets/` — `generated/` (üreticiden PNG), `fonts/` (Pixelify Sans başlık/etiket, VT323 değer/sayı, OFL), `third_party/` (hazır paketler,
   kendi lisansıyla), `palette.png`, `LICENSES.md` (kaynak + lisans). `scripts/ui/art.gd` (`Art`) asset yoksa placeholder'a düşer

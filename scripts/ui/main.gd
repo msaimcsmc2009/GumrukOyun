@@ -17,12 +17,13 @@ extends Control
 ## Tartı artık sahnede gösterge değil: ağırlık kuralı olan günlerde "Tartı Fişi" belgesi olarak tepsiye gelir.
 
 const SCREEN := Vector2(1920, 1080)
-const WINDOW_SIZE := Vector2(672, 460)        # sol üst bölme: pencere (aracın durduğu yer)
-const YARD_POS := Vector2(672, 0)              # sağ üst cam arkası: gümrük sahası (YardView)
-const WORK_Y := 460.0                         # alt satırın üst kenarı
-const COUNTER_Y := 432.0                       # tezgâh kenarının (belge yuvası) üst kenarı; 80 px yüksek, alt kenarı 512
+const WINDOW_SIZE := Vector2(608, 440)        # sol alt bölme: kulübe penceresi (aracın durduğu yer)
+const WINDOW_POS := Vector2(0, 320)           # penceranin ekran konumu (üst saha şeridinin altı)
+const WORK_Y := 320.0                         # alt bölgenin (pencere + masa) üst kenarı
+const COUNTER_Y := 760.0                       # ledge (belge yuvası) üst kenarı; 80 px yüksek, alt kenarı 840
+const STRIP_POS := Vector2(0, 1016)           # cihaz şeridi (608 x 64)
 const FRAME_WIDTH := 16.0                     # pencere çerçevesi kalınlığı (4 mantıksal piksel)
-const GROUND_Y := 392.0                       # platform üst yüzeyi (araç tekerlekleri buraya basar)
+const GROUND_Y := 372.0                       # platform üst yüzeyi (araç tekerlekleri buraya basar)
 const PLATFORM_HEIGHT := 16.0
 
 const VEHICLE_ARRIVE_SECONDS := 2.5
@@ -53,7 +54,7 @@ var seal_text: Label
 var scale_platform: Control      # tartı platformu (her gün çizilir; ağırlık kuralı yoksa yalnız zemin gibi durur)
 var scale_platform_label: Label
 var yard: YardView                 # sağ üst cam arkası: gümrük sahası, bariyer, kuyruk
-var glass: BoothGlass
+var device_strip: DeviceStrip
 var work_area: WorkArea
 var day: DayState
 var career := CareerState.new()
@@ -68,7 +69,6 @@ var _stop_x := 0.0
 func _ready() -> void:
 	_build_window()
 	_build_yard()
-	_build_glass()
 	_build_work_area()
 	_build_counter()
 	career.new_game()
@@ -98,7 +98,7 @@ func _on_continue_requested() -> void:
 
 
 func _update_info() -> void:
-	glass.update_info(day, career.day_number)
+	device_strip.update_info(day, career.day_number)
 
 
 ## Yeni gün: kurallara göre ekranı hazırlar, Gümrük Bülteni'ni açar (saat/araç bülten kapanana kadar durur).
@@ -115,7 +115,7 @@ func _start_day() -> void:
 	_setup_scene_for_rules()
 	vehicle.visible = false
 	yard.reset()
-	_update_queue()
+	yard.set_queue(_waiting_types(0))
 	_update_info()
 	work_area.show_bulletin(career.current_rules(), career.day_number, career.money, _bulletin_extra())
 
@@ -133,11 +133,11 @@ func _next_vehicle() -> void:
 	work_area.clear_cards()
 	work_area.set_stamps_enabled(false)
 	_update_info()
-	_update_queue()
 	var c := day.current_case()
 	if c == null:
 		_show_summary()
 		return
+	yard.bring_next(c.vehicle_type, _waiting_types(day.vehicle_number()))
 	_apply_vehicle(c)
 	vehicle.position.x = -vehicle.size.x - 20.0
 	vehicle.visible = true
@@ -161,13 +161,12 @@ func _on_decision(pass_it: bool, marked_reason: String) -> void:
 	if _leaving or day.is_finished():
 		return
 	work_area.set_stamps_enabled(false)
-	var vehicle_type := day.current_case().vehicle_type if day.current_case() != null else "Araba"
 	var res := day.submit_decision(pass_it, marked_reason)
 	work_area.show_result(res)
 	work_area.clear_cards()
 	_update_info()
 	_leaving = true
-	_update_queue()
+	yard.release(pass_it)
 	# GEÇ: araç pencereden sağa çıkar, gümrük sahasında bariyerden geçer; GEÇME: geldiği yere, sola geri döner
 	var target_x := WINDOW_SIZE.x + 20.0 if pass_it else -vehicle.size.x - 20.0
 	var secs := VEHICLE_PASS_SECONDS if pass_it else VEHICLE_LEAVE_SECONDS
@@ -175,8 +174,6 @@ func _on_decision(pass_it: bool, marked_reason: String) -> void:
 	_tween = create_tween()
 	_tween.tween_property(vehicle, "position:x", target_x, secs) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	if pass_it:
-		_tween.tween_callback(yard.pass_vehicle.bind(vehicle_type))
 	_tween.tween_callback(_on_vehicle_left)
 
 
@@ -188,13 +185,13 @@ func _on_vehicle_left() -> void:
 		_next_vehicle()
 
 
-## Bekleyen araç kuyruğu: sıradaki araçlardan (şu anki hariç) en fazla YardView.QUEUE_MAX tanesi sahada görünür.
-func _update_queue() -> void:
+## Bekleyen araç türleri: dizin from_index'ten itibaren (yard kuyruk üst sınırını kendisi uygular).
+func _waiting_types(from_index: int) -> Array[String]:
 	var types: Array[String] = []
 	if day != null and not day.is_finished():
-		for i in range(day.vehicle_number(), day.total_vehicles()):
+		for i in range(from_index, day.total_vehicles()):
 			types.append(day.cases[i].vehicle_type)
-	yard.set_queue(types)
+	return types
 
 
 ## Gün bitti: kariyere işler; iflas/7. gün ise oyun sonu ekranı, değilse gün sonu özeti.
@@ -206,6 +203,7 @@ func _show_summary() -> void:
 	work_area.clear_cards()
 	_update_info()
 	vehicle.visible = false
+	yard.clear_vehicles()
 	_day_report = career.end_day(day)
 	if _day_report["game_over"] or _day_report["completed"]:
 		work_area.show_end(_day_report)
@@ -243,6 +241,7 @@ func _kill_tween() -> void:
 func _build_window() -> void:
 	scene_root = Control.new()
 	scene_root.name = "Window"
+	scene_root.position = WINDOW_POS
 	scene_root.size = WINDOW_SIZE
 	scene_root.clip_contents = true
 	add_child(scene_root)
@@ -260,6 +259,7 @@ func _build_window() -> void:
 	# Çerçeve: araç pencerenin dışına taşmaz, kenarlar çerçevenin altında kalır
 	var frame := Panel.new()
 	frame.name = "WindowFrame"
+	frame.position = WINDOW_POS
 	frame.size = WINDOW_SIZE
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb: StyleBox = Art.box("ui/frame_wood", FRAME_WIDTH, false)
@@ -284,28 +284,28 @@ func _env_layer(node_name: String, art_id: String, pos: Vector2, sz: Vector2, fa
 	scene_root.add_child(s)
 
 
-## Gişe tezgâhı: camın altındaki metal kenar + belge geçiş yuvası. Sol üst pencere ile sol alt tezgâhı tek parça gişe yapar;
-## belgeler bu kenarın altından tezgâha çıkar (DocumentDesk.emerge_y). Fareyi engellemez.
+## Gişe tezgâhı: pencerenin altındaki ledge (belge yuvası) ve cihaz şeridi. WorkArea'dan SONRA eklenir: belgeler ledge'in
+## altından tezgâha çıkar (DocumentDesk.emerge_y), ledge üstte kalır. Fareyi engellemez.
 func _build_counter() -> void:
-	var ledge := Art.sprite("ui/counter_ledge", "CounterLedge")
+	var ledge: Control = Art.sprite("ui/counter_ledge", "CounterLedge")
 	if ledge == null:
-		return
+		var r := _rect(self, "CounterLedge", Vector2.ZERO, Vector2(WINDOW_SIZE.x, 80), Color(0.60, 0.55, 0.50))
+		r.get_parent().remove_child(r)
+		ledge = r
 	ledge.position = Vector2(0, COUNTER_Y)
+	ledge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(ledge)
+	device_strip = DeviceStrip.new()
+	device_strip.position = STRIP_POS
+	add_child(device_strip)
 
 
-## Gümrük sahası: sağ üst camın arkasında (kanopi, bariyer, kuyruk). Cam (BoothGlass) bunun üstüne çizilir.
+## Gümrük sahası: ekranın üst şeridi (1920x320), kuşbakışı.
 func _build_yard() -> void:
 	yard = YardView.new()
-	yard.position = YARD_POS
+	yard.position = Vector2.ZERO
 	add_child(yard)
 
-
-## Sağ üst cam: dış görünümün üstüne cam tonu, yansıma çizgileri, çerçeve ve bilgi panosu.
-func _build_glass() -> void:
-	glass = BoothGlass.new()
-	glass.position = Vector2(WINDOW_SIZE.x, 0)
-	add_child(glass)
 
 
 ## Tartı platformu: yolun üstünde, aracın altında. Ağırlık kuralı yokken yalnız zemin gibi durur.
@@ -471,7 +471,7 @@ func _layout_vehicle(type_name: String, color: Color) -> void:
 func _build_work_area() -> void:
 	work_area = WorkArea.new()
 	work_area.position = Vector2(0, WORK_Y)
-	work_area.size = Vector2(SCREEN.x, SCREEN.y - WORK_Y)
+	work_area.size = WorkArea.AREA_SIZE
 	work_area.decision_made.connect(_on_decision)
 	work_area.restart_requested.connect(_on_continue_requested)
 	work_area.shift_started.connect(_on_shift_started)

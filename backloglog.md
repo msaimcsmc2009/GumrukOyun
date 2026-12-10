@@ -11,6 +11,24 @@ Kayıt şablonu:
 - **Notlar:** (varsa) önemli kararlar
 -->
 
+## 2026-12-10 — Yeni ana yerleşim: PP ana ekranının aydınlık uyarlaması (/goal)
+- **Özet:** Kullanıcı PP ana ekranını referans verdi ("uyarla ama karanlık havasını değil", kararlar orkestratörde,
+  kullanıcı bilgisayar başında değildi). İki ajan paralel çalıştı (sprite + yerleşim). Yeni ekran:
+  - Üst şerit (y 0-320): kuşbakışı gümrük sahası (`YardView` baştan): kuyruk (en fazla 5), kulübe çatısı, DUR çizgisi,
+    bariyer (4 kare) + lamba, giriş/dönüş şeritleri, bina çatıları, bayraklar, park, ağaçlar, "GÜMRÜK". GEÇ: bariyer
+    kalkar, sağa çıkış. GEÇME: dönüş şeridine geçip (aynalı) sola çıkış.
+  - Sol alt: gişe penceresi 608×440 (yeni `env/close_bg` fon), belge yuvası, açık ahşap tezgâh (belgeler iki sütun),
+    yeni `DeviceStrip` (tarih+saat, "G1/7 A1/8", "₺0 H0 U0/2"); `BoothGlass` silindi.
+  - Sağ alt: büyük ahşap masa (`ui/desk` uzun tahta, `ui/desk_edge` pervaz) = İşlem Alanı; "İŞLEM ALANI" yazısı kalktı.
+  - Orkestratör kontrolü: masa ilk hâlinde tuğla duvara benziyordu → yeniden çizdirildi. 169/169 test.
+- **Değişen dosyalar:** yeni `tools/sprite_gen/topdown_art.gd`, `scripts/ui/device_strip.gd`; silinen
+  `scripts/ui/booth_glass.gd`; `scripts/ui/{main,yard_view,work_area,document_desk}.gd`, `scripts/data/game_data.gd`
+  (`VEHICLE_TD_SPRITES`), `tools/sprite_gen/{generate,env_art,ui_art}.gd`, `assets/generated/`, `tests/` (test_yard
+  baştan, test_counter, test_ui_flow, test_verification), `notes.md`, `CLAUDE.md`/`AGENTS.md`
+- **Notlar:** Bağımsız test-ajani doğrulaması kullanıcı tarafından durduruldu; orkestratör tüm testleri ve açılışı
+  kendisi doğruladı. Yakın plan araba dar pencerede sağdan biraz kırpılıyor (`SPRITE_VIEW_OFFSET` ince ayar isteyebilir).
+  Kuşbakışı araçlar az detaylı. Godot editörü `.md` girintilerini sekmeye çeviriyor; düzeltildi.
+
 ## 2026-12-10 — Sol sütun: gişe camı + belge yuvası + tezgâh
 - **Özet:** Kullanıcı PP'nin belge gelen bölümünü referans gösterdi (fikir alındı, kopyalanmadı). Sol sütun tek parça gişe:
   üstte cam (yeni `WindowGlass`: ton + yansıma) arkasında yanaşmış araç; ortada `CounterLedge` (ahşap dudak, metal plaka,

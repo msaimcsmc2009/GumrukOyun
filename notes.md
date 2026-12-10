@@ -65,24 +65,22 @@ Amaç: oynanabilir **tek günlük** prototip. Detaylar MVP'den sonra belirlenece
 istenirse değişir.
 
 - **Gün:** 8 araç, gün saati 08:00'den akar (oyun içinde 1 sn = 1 dk), 17:00'de ya da araçlar bitince gün biter.
-- **Ekran yerleşimi (kullanıcının yeni çizimi, 2026-12-10; eski 2026-12-04 çiziminin yerine geçer):**
-  Oyuncu artık kulübenin **içinden** bakar (birinci şahıs). Ekran 2×2 bölme: sol sütun dar (672 px), sağ sütun
-  geniş; üst satır 460 px, alt satır 620 px (1920×1080).
-  - **Sol üst: dış görünüm / pencere.** Kırpan bir çerçeve içinde araç soldan gelir ve **tartı platformunun**
-    üstünde durur (platform her gün çizilir; ağırlık kuralı yoksa yalnız zemin gibi durur, kuralla birlikte "TARTI"
-    yazısı çıkar). **GEÇ: araç sağa, camın arkasından geçip çıkar; GEÇME: araç geldiği yere, sola geri döner.**
-  - **Sağ üst: kulübenin camı** (kullanıcı kararı, 2026-12-10; önce iç duvardı). Dış görünüm (gökyüzü, tepeler, yol)
-    tüm üst şeride uzanır ve camın arkasından görünür; üstünde hafif cam tonu, çizimdeki çapraz çizgiler olarak
-    yansıma şeritleri, çerçeve ve cama asılı bilgi panosu (Gün, Saat, Araç, Para, Hata, Uyarı). `scripts/ui/booth_glass.gd`.
-  - **Sol alt: belge tepsisi** ("Dosyalar gelecek"). Araç durunca o aracın belgeleri tepsiye soldan kayarak gelir;
-    tepside kapalı/küçük (yalnız başlık), sıralı durur.
-  - **Sağ alt: İşlem Alanı.** Oyuncu belgeleri **fareyle sürükleyerek** tepsiden İşlem Alanı'na taşır; orada
-    açık/tam boy görünür, serbestçe yerleşir, üst üste binebilir, tıklanan öne gelir. Geri tepsiye de sürüklenebilir
-    (tepsiye dönen belgenin alanları İNCELE hedefi olmaktan çıkar, o alanlara bağlı işaretler silinir).
-    **İNCELE yalnızca İşlem Alanı'ndaki belgelerin alanlarıyla çalışır** (pencerede araç gövdesi ve mühür etiketi
-    ilgili kurallarda tıklanabilir hedef olarak kalır). GEÇ / GEÇME / İNCELE / TARA düğmeleri İşlem Alanı'nın sağ
-    kenarındadır. Karardan sonra belgeler temizlenir; sıradaki araç gelince yenileri tepsiye gelir.
-    Kod: `scripts/ui/document_desk.gd` (sürükle-bırak, tepsi dizilimi), `document_card.gd` (açık/kapalı belge).
+- **Ekran yerleşimi (2026-12-10, son hâl; kullanıcının verdiği Papers, Please ana ekranı referansının aydınlık
+  uyarlaması, karanlık hava yok; önceki 2×2 çizimlerin yerine geçer):** 1920×1080, sprite'lar ×4.
+  - **Üst şerit (y 0-320, tam genişlik): kuşbakışı gümrük sahası** (`scripts/ui/yard_view.gd`). Solda bekleyen araç
+    kuyruğu (en fazla 5, günün kalan araçları), kulübemizin çatısı (sol sütunun üstü), DUR çizgisi, bariyer ve şerit
+    lambası; giriş ve dönüş şeritleri; bina çatıları, bayraklar, park yeri, ağaçlar, yola boyalı "GÜMRÜK". Araç DUR
+    çizgisinde durur. **GEÇ: bariyer kalkar, araç sağa çıkar. GEÇME: araç dönüş şeridine geçip sola döner.**
+  - **Sol alt (x 0-608): gişe.** Pencere (y 320-760): camın arkasında yanaşmış aracın yakın planı (sürücü yok; mühür
+    etiketi ve araç gövdesi İNCELE hedefi; ağırlık günlerinde zeminde TARTI). Belge yuvası (y 760-840). Tezgâh: araç
+    durunca kapalı belgeler yuvadan kayarak gelir. En altta cihaz şeridi (`scripts/ui/device_strip.gd`): tarih+saat,
+    gün/araç, para/hata/uyarı dijital ekranları.
+  - **Sağ alt (x 608-1920, y 320-1080): masa = İşlem Alanı.** Oyuncu belgeleri **fareyle sürükleyerek** tezgâhtan
+    masaya taşır; orada açık/tam boy görünür, serbestçe yerleşir, üst üste binebilir, tıklanan öne gelir. Geri
+    tezgâha da sürüklenebilir (dönen belgenin alanları İNCELE hedefi olmaktan çıkar, bağlı işaretler silinir).
+    **İNCELE yalnızca masadaki belgelerin alanlarıyla çalışır** (pencerede araç gövdesi ve mühür etiketi ilgili
+    kurallarda hedef kalır). GEÇ / GEÇME / İNCELE / TARA masanın sağ kenarında. Bülten, gün sonu özeti ve oyun sonu
+    panelleri masa bölgesinde. Kod: `scripts/ui/document_desk.gd`, `document_card.gd`, `work_area.gd`.
   - **Tartı = "Tartı Fişi" belgesi (kullanıcı kararı).** Ağırlık kuralı aktif günlerde (4. gün ve sonrası) eski tartı
     göstergesi yoktur; tartı bir belge üretir: plaka, tartılan (gerçek) ağırlık, tarih, saat. Fiş de tepsiye gelir,
     İşlem Alanı'na taşınır ve Konşimento'daki beyan ağırlığıyla İNCELE ile bağlanır (tolerans: tam %5 sapma ihlal

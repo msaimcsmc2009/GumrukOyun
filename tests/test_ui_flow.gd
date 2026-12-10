@@ -212,7 +212,7 @@ func test_drag_drop_between_tray_and_desk() -> void:
 	assert_true(card.position.x + card.size.x <= 1660.0 + 0.01, "düğme sütununa taşmaz")
 	# geri tepsiye
 	desk.begin_drag(card, card.global_position + Vector2(5, 5))
-	desk.drag_to(card, origin + Vector2(300, 200))
+	desk.drag_to(card, origin + Vector2(300, 640))
 	desk.end_drag(card)
 	assert_false(card.is_open, "tepsiye dönünce kapanır")
 	assert_false(wa.inspect._targets.has(RuleChecker.FIELD_PERMIT_PLATE), "kapanınca alan hedef değil")
@@ -274,7 +274,7 @@ func test_weight_slip_only_on_weight_days() -> void:
 			wa.open_all_documents()
 			var field: Label = wa.slip_card.get_field_controls()[RuleChecker.FIELD_SLIP_WEIGHT]
 			assert_eq(field.text, GameData.format_kg(c.actual_weight), "fişte tartılan ağırlık")
-			assert_true(main.glass != null)
+			assert_true(main.device_strip != null)
 			assert_false(main.scale_platform == null, "platform her gün var")
 		_free_main(main)
 

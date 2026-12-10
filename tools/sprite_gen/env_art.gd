@@ -15,11 +15,21 @@ const BARRIER_FRAMES := 7          # 0 (kapalı, yatay) ... 6 (açık, dik): 15 
 const BARRIER_PIVOT := Vector2i(204, 95)  # kolun mafsalı (yard/bg içinde)
 const BARRIER_CANVAS := 64
 const BARRIER_ARM := 46
+const GLASS_W := 152
+const GLASS_H := 110
+
+## Cihaz şeridi (ui/device_strip 152x16) ekran iç alanları Rect2i(x, y, w, h); düz koyu (BLACK), bezel 1 px. Metni kod yazar.
+const DEVICE_SCREENS := {
+	"datetime": Rect2i(4, 4, 54, 8),
+	"day_vehicle": Rect2i(63, 4, 38, 8),
+	"money_errors": Rect2i(106, 4, 42, 8),
+}
 
 const EXTRA_GLYPHS := {
 	"U": ["#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
 	"R": ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
 	"K": ["#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"],
+	"D": ["####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####."],
 }
 
 
@@ -30,6 +40,8 @@ static func generate() -> void:
 	D.save(_platform(), "env/scale_platform")
 	D.save(_window_glass(), "ui/window_glass")
 	D.save(_counter_ledge(), "ui/counter_ledge")
+	D.save(_close_bg(), "env/close_bg")
+	D.save(_device_strip(), "ui/device_strip")
 	D.save(_glass_overlay(), "ui/glass_overlay")
 	D.save(_yard_bg(), "yard/bg")
 	for i in BARRIER_FRAMES:
@@ -305,13 +317,13 @@ static func _lamp(green: bool, on: bool) -> Image:
 
 # ---------------------------------------------------------------- Gişe: sol pencere camı ve belge geçiş tezgâhı
 
-## Sol pencere camı (168x115 = 672x460): hafif cam tonu + iki grup yansıma şeridi.
+## Sol pencere camı (152x110 = 608x440): hafif cam tonu + iki grup yansıma şeridi.
 static func _window_glass() -> Image:
-	var w := 168
-	var h := 115
+	var w := GLASS_W
+	var h := GLASS_H
 	var img := D.new_img(w, h)
 	D.rect(img, 0, 0, w, h, Pal.BLUE, 0.08)
-	for g in [[26, 3], [104, 3]]:
+	for g in [[22, 3], [92, 3]]:
 		for i in int(g[1]):
 			var x0: int = g[0] + i * 11
 			var sw := 2 + (i % 2) * 2
@@ -322,50 +334,141 @@ static func _window_glass() -> Image:
 	return img
 
 
-## Camın altındaki tezgâh kenarı (168x20 = 672x80): ahşap dudak, metal ön plaka, belge geçiş yuvası (x 28..140),
+## Camın altındaki tezgâh kenarı (152x20 = 608x80): açık ahşap dudak, sıcak metal ön plaka, belge geçiş yuvası (x 24..127),
 ## solda konuşma ızgarası, sağda pirinç plaka. Belgeler yuvanın altından (plakanın alt kenarından) tezgâha kayar.
 static func _counter_ledge() -> Image:
-	var w := 168
+	var w := 152
 	var h := 20
 	var img := D.new_img(w, h)
-	# ahşap dudak (pencere çerçevesinin devamı)
-	D.hline(img, 0, 0, w, Pal.BLACK)
-	D.hline(img, 0, 1, w, Pal.BROWN_LIGHT)
-	D.hline(img, 0, 2, w, Pal.BROWN)
-	# metal ön plaka
-	D.hline(img, 0, 3, w, Pal.GRAY_LIGHT)
-	D.hline(img, 0, 4, w, Pal.GRAY)
-	D.rect(img, 0, 5, w, 12, Pal.SLATE)
-	D.hline(img, 0, 5, w, Pal.GRAY)
-	D.hline(img, 0, 16, w, Pal.SLATE_DARK)
-	D.hline(img, 0, 17, w, Pal.NAVY)
-	D.hline(img, 0, 18, w, Pal.BLACK)
-	D.vline(img, 0, 3, 16, Pal.BLACK)
-	D.vline(img, w - 1, 3, 16, Pal.BLACK)
-	for sx in [24, 144]:
-		D.vline(img, sx, 5, 11, Pal.SLATE_DARK)
-		D.vline(img, sx + 1, 5, 11, Pal.GRAY)
+	# ahşap dudak (açık)
+	D.hline(img, 0, 0, w, Pal.BROWN_DARK)
+	D.hline(img, 0, 1, w, Pal.TAN)
+	D.hline(img, 0, 2, w, Pal.BROWN_LIGHT)
+	# metal ön plaka (açık, sıcak)
+	D.hline(img, 0, 3, w, Pal.WHITE)
+	D.hline(img, 0, 4, w, Pal.GRAY_LIGHT)
+	D.rect(img, 0, 5, w, 12, Pal.GRAY_LIGHT)
+	D.hline(img, 0, 5, w, Pal.WHITE)
+	D.hline(img, 0, 16, w, Pal.GRAY)
+	D.hline(img, 0, 17, w, Pal.SLATE)
+	D.hline(img, 0, 18, w, Pal.BROWN_DARK)
+	D.vline(img, 0, 3, 16, Pal.GRAY)
+	D.vline(img, w - 1, 3, 16, Pal.GRAY)
+	for sx in [21, 130]:
+		D.vline(img, sx, 5, 11, Pal.GRAY)
+		D.vline(img, sx + 1, 5, 11, Pal.WHITE)
 	# belge geçiş yuvası
-	D.rect(img, 27, 9, 114, 8, Pal.GRAY_LIGHT)
-	D.rect(img, 28, 10, 112, 6, Pal.BLACK)
-	D.hline(img, 28, 10, 112, Pal.NAVY)
-	D.hline(img, 27, 16, 114, Pal.GRAY)
+	D.rect(img, 24, 9, 104, 8, Pal.WHITE)
+	D.rect(img, 25, 10, 102, 6, Pal.BLACK)
+	D.hline(img, 25, 10, 102, Pal.NAVY)
+	D.hline(img, 24, 16, 104, Pal.GRAY)
 	# konuşma ızgarası
-	D.disc(img, 13.5, 11.0, 6.0, Pal.GRAY)
-	D.disc(img, 13.5, 11.0, 5.0, Pal.SLATE_DARK)
+	D.disc(img, 11.5, 11.0, 6.0, Pal.GRAY)
+	D.disc(img, 11.5, 11.0, 5.0, Pal.SLATE)
 	for y in range(7, 16):
-		for x in range(8, 20):
-			if (x + y) % 2 == 0 and (x - 13.5) * (x - 13.5) + (y - 11.0) * (y - 11.0) < 20.0:
-				D.px(img, x, y, Pal.BLACK)
+		for x in range(6, 18):
+			if (x + y) % 2 == 0 and (x - 11.5) * (x - 11.5) + (y - 11.0) * (y - 11.0) < 20.0:
+				D.px(img, x, y, Pal.SLATE_DARK)
 	# pirinç plaka
-	D.rect(img, 147, 7, 16, 9, Pal.AMBER)
-	D.hline(img, 147, 7, 16, Pal.YELLOW)
-	D.hline(img, 147, 15, 16, Pal.BROWN)
-	D.hline(img, 150, 10, 10, Pal.BROWN)
-	D.hline(img, 150, 12, 7, Pal.BROWN)
+	D.rect(img, 134, 7, 14, 9, Pal.AMBER)
+	D.hline(img, 134, 7, 14, Pal.YELLOW)
+	D.hline(img, 134, 15, 14, Pal.BROWN)
+	D.hline(img, 137, 10, 8, Pal.BROWN)
+	D.hline(img, 137, 12, 6, Pal.BROWN)
 	# perçinler
-	for p in [[3, 6], [164, 6], [3, 15], [164, 15]]:
-		D.px(img, p[0], p[1], Pal.GRAY_LIGHT)
+	for p in [[3, 6], [148, 6], [3, 15], [148, 15]]:
+		D.px(img, p[0], p[1], Pal.SLATE)
 	# tezgâha düşen gölge (yarı saydam)
-	D.rect(img, 1, 19, w - 2, 1, Pal.BLACK, 0.35)
+	D.rect(img, 1, 19, w - 2, 1, Pal.BLACK, 0.25)
 	return img
+
+
+## Cihaz şeridi 152x16: açık ahşap zemin üzerinde 3 koyu dijital ekran yuvası (DEVICE_SCREENS iç alanları, bezel 1 px).
+static func _device_strip() -> Image:
+	var img := D.new_img(152, 16)
+	D.rect(img, 0, 0, 152, 16, Pal.BROWN_LIGHT)
+	D.hline(img, 0, 0, 152, Pal.TAN)
+	D.hline(img, 0, 1, 152, Pal.ORANGE_BROWN)
+	D.hline(img, 0, 14, 152, Pal.BROWN)
+	D.hline(img, 0, 15, 152, Pal.BROWN_DARK)
+	for i in 40:
+		D.px(img, D.hash2(i, 1, 41, 152), 2 + D.hash2(i, 2, 42, 2), Pal.BROWN if i % 2 else Pal.SKIN_DARK)
+		D.px(img, D.hash2(i, 3, 43, 152), 13, Pal.BROWN if i % 2 else Pal.SKIN_DARK)
+	for key in DEVICE_SCREENS:
+		var r: Rect2i = DEVICE_SCREENS[key]
+		D.rect(img, r.position.x - 1, r.position.y - 1, r.size.x + 2, r.size.y + 2, Pal.BROWN_DARK)
+		D.hline(img, r.position.x - 1, r.position.y + r.size.y, r.size.x + 2, Pal.BROWN)
+		D.rect(img, r.position.x, r.position.y, r.size.x, r.size.y, Pal.BLACK)
+	return img
+
+
+## Yakın plan fon 152x110: kanopi alt yüzü, gök şeridi + bulut, uzakta bina/çit/çim, ön planda güneşli beton, kanopi kolonu.
+static func _close_bg() -> Image:
+	var w := 152
+	var h := 110
+	var img := D.new_img(w, h)
+	_sky_rows(img, 9, 42)
+	_cloud(img, 40, 24)
+	_cloud(img, 100, 20)
+	# kanopi alt yüzü + alın bandı
+	D.rect(img, 0, 0, w, 7, Pal.GRAY_LIGHT)
+	D.hline(img, 0, 0, w, Pal.WHITE)
+	D.rect(img, 0, 7, w, 2, Pal.BLUE_DARK)
+	D.hline(img, 0, 7, w, Pal.BLUE)
+	for x in range(8, w, 40):
+		D.rect(img, x, 3, 20, 2, Pal.WHITE)
+		D.rect(img, x, 5, 20, 1, Pal.GRAY)
+	# uzak bina (krem duvar + kiremit çatı)
+	D.rect(img, 14, 36, 62, 12, Pal.CREAM)
+	D.rect(img, 12, 33, 66, 4, Pal.BRICK)
+	D.hline(img, 12, 33, 66, Pal.ORANGE_BROWN)
+	D.hline(img, 12, 36, 66, Pal.RED_DARK)
+	for x in range(18, 72, 14):
+		D.rect(img, x, 39, 8, 6, Pal.BLUE_DARK)
+		D.hline(img, x, 39, 8, Pal.BLUE)
+		D.px(img, x + 1, 40, Pal.WHITE)
+	D.hline(img, 14, 47, 62, Pal.TAN)
+	# çim bandı + çit
+	_grass_rows(img, 48, 56)
+	for y in range(48, 56):
+		for x in w:
+			if (x + y) % 4 == 0 or (x - y + 400) % 4 == 0:
+				D.px(img, x, y, Pal.GRAY_LIGHT)
+	D.hline(img, 0, 48, w, Pal.WHITE)
+	D.hline(img, 0, 55, w, Pal.GRAY)
+	for x in range(3, w, 22):
+		D.rect(img, x, 46, 2, 11, Pal.SLATE)
+		D.px(img, x, 46, Pal.WHITE)
+	# güneşli beton zemin
+	D.rect(img, 0, 57, w, h - 57, Pal.CREAM)
+	for i in 260:
+		D.px(img, D.hash2(i, 1, 51, w), 57 + D.hash2(i, 2, 52, h - 57), Pal.TAN if i % 3 else Pal.WHITE)
+	D.hline(img, 0, 56, w, Pal.TAN)
+	for y in [66, 80, 98]:
+		D.hline(img, 0, y, w, Pal.TAN)
+	for x in range(-20, w + 20, 34):
+		for y in range(57, h):
+			D.px(img, x + (y - 57) * (x - 76) / 90, y, Pal.TAN)
+	D.hline(img, 0, 90, w, Pal.YELLOW)
+	D.hline(img, 0, 91, w, Pal.AMBER)
+	# kanopi kolonu (sağda)
+	D.rect(img, 120, 9, 9, h - 9, Pal.GRAY_LIGHT)
+	D.vline(img, 120, 9, h - 9, Pal.WHITE)
+	D.vline(img, 128, 9, h - 9, Pal.GRAY)
+	D.rect(img, 118, 100, 13, 4, Pal.SLATE)
+	for x in range(118, 131, 4):
+		D.rect(img, x, 100, 2, 4, Pal.YELLOW)
+	D.hline(img, 118, 104, 13, Pal.SLATE_DARK)
+	D.hline(img, 0, 109, w, Pal.TAN)
+	return img
+
+
+static func _grass_rows(img: Image, y0: int, y1: int) -> void:
+	D.rect(img, 0, y0, img.get_width(), y1 - y0, Pal.GREEN)
+	for y in range(y0, y1):
+		for x in img.get_width():
+			var r := D.hash2(x, y, 61, 9)
+			if r == 0:
+				D.px(img, x, y, Pal.GREEN_DARK)
+			elif r == 1:
+				D.px(img, x, y, Pal.GREEN_LIGHT)

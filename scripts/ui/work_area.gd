@@ -7,8 +7,10 @@ extends Panel
 ## gün sonu özeti ve oyun sonu ekranı da burada. Oyun mantığını bilmez: karar sinyal olarak yukarı gider.
 ## İnceleme durumu InspectOverlay'dedir (alan hedefleri, işaretler, çizgi).
 ##
-## Yerleşim (1920 x 620, WorkArea yerel koordinatı): tepsi x 0..672, İşlem Alanı x 672..1920
-## (belge bölgesi 690..1660, düğme sütunu 1676..1904, altta İNCELE sonuç satırı + bildirim şeridi).
+## Yerleşim (1920 x 760, ekranda y 320'den başlar; WorkArea yerel koordinatı): sol altta TEZGÂH (x 0..608, y 520..760:
+## kapalı belgeler yuvadan buraya kayar; en altta cihaz şeridi main.gd'de), sağda büyük MASA = İşlem Alanı
+## (x 608..1920, y 0..760: belge bölgesi 630..1660, düğme sütunu 1676..1904, altta İNCELE sonuç satırı + bildirim şeridi).
+## Sol üstteki pencere (y 0..440) ve ledge main.gd'dedir; WorkArea o bölgede fareyi geçirir.
 
 signal decision_made(pass_it: bool, marked_reason: String)
 signal restart_requested
@@ -16,14 +18,16 @@ signal shift_started  # Gümrük Bülteni'ndeki "Mesaiye başla"
 signal buy_inspect_requested  # gün sonu özetindeki "İNCELE satın al"
 
 const COLOR_BG := Color(0.20, 0.22, 0.24)
-const COLOR_TRAY := Color(0.24, 0.18, 0.14)
-const COLOR_DESK := Color(0.16, 0.26, 0.22)
+const COLOR_TRAY := Color(0.76, 0.58, 0.38)
+const COLOR_DESK := Color(0.84, 0.68, 0.46)
 const COLOR_PASS := Color(0.20, 0.55, 0.28)
 const COLOR_REJECT := Color(0.70, 0.20, 0.18)
 const COLOR_INSPECT := Color(0.25, 0.42, 0.62)
 const COLOR_SCAN := Color(0.40, 0.32, 0.60)
 const HINT_REJECT := "GEÇME için önce İNCELE ile bir tutarsızlık işaretle"
-const TRAY_WIDTH := 672.0
+const AREA_SIZE := Vector2(1920, 760)
+const DESK_RECT := Rect2(608, 0, 1312, 760)     # büyük masa (İşlem Alanı)
+const COUNTER_RECT := Rect2(0, 520, 608, 240)   # tezgâh: kapalı belgelerin geldiği yer (ekranda y 840..1080)
 const BUTTON_X := 1676.0
 const BUTTON_W := 228.0
 const DOC_OPTS := {"inline": true, "value_size": 30, "caption_size": 20, "title_size": 26}
@@ -75,20 +79,35 @@ var _case: VehicleCase
 
 func _init() -> void:
 	name = "WorkArea"
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = COLOR_BG
-	add_theme_stylebox_override("panel", sb)
-	var table := Art.tiled("ui/table", "Table", Vector2(1920, 620))
-	if table != null:
-		add_child(table)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var table: Control = Art.tiled("ui/table", "Table", COUNTER_RECT.size)
+	if table == null:
+		var tr := ColorRect.new()
+		tr.name = "Table"
+		tr.size = COUNTER_RECT.size
+		tr.color = COLOR_TRAY
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		table = tr
+	table.position = COUNTER_RECT.position
+	add_child(table)
 
 	# Sol alt: belge tepsisi; sağ alt: İşlem Alanı
-	tray_panel = _zone_panel("TrayPanel", Vector2(6, 6), Vector2(TRAY_WIDTH - 12, 608), COLOR_TRAY, "ui/tray_frame")
-	tray_hint = _label_on(tray_panel, "TrayHint", "belge bekleniyor", 22, Color(0.85, 0.75, 0.60, 0.30), Vector2(0, 280))
-	tray_hint.size = Vector2(TRAY_WIDTH - 12, 40)
+	tray_panel = Panel.new()  # tezgâh bölgesi (yalnız ad/konum; görünür zemin Table)
+	tray_panel.name = "TrayPanel"
+	tray_panel.position = COUNTER_RECT.position
+	tray_panel.size = COUNTER_RECT.size
+	tray_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tray_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	add_child(tray_panel)
+	tray_hint = _label_on(tray_panel, "TrayHint", "belge bekleniyor", 22, Color(0.45, 0.32, 0.20, 0.55), Vector2(0, 40))
+	tray_hint.size = Vector2(COUNTER_RECT.size.x, 40)
 	tray_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	desk_panel = _zone_panel("DeskPanel", Vector2(TRAY_WIDTH, 6), Vector2(1920 - TRAY_WIDTH - 6, 608), COLOR_DESK, "ui/desk_mat")
-	_label_on(desk_panel, "DeskTitle", "İŞLEM ALANI", 26, Color(0.65, 0.85, 0.75), Vector2(30, 22))
+	var desk_ground: Control = Art.tiled("ui/desk", "DeskGround", DESK_RECT.size)
+	if desk_ground != null:
+		desk_ground.position = DESK_RECT.position
+		add_child(desk_ground)
+	desk_panel = _zone_panel("DeskPanel", DESK_RECT.position, DESK_RECT.size, COLOR_DESK, "ui/desk_edge", desk_ground == null)
 
 	pass_button = _action_button("GEÇ", COLOR_PASS, Vector2(BUTTON_X, 44), Vector2(BUTTON_W, 100), 46)
 	pass_button.name = "PassButton"
@@ -111,15 +130,15 @@ func _init() -> void:
 	hint_label.name = "HintLabel"
 	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
-	inspect_label = _label("", 24, Color(0.85, 0.9, 1.0), Vector2(690, 522), Vector2(980, 34))
+	inspect_label = _label("", 24, Color(0.85, 0.9, 1.0), Vector2(640, 640), Vector2(1020, 34))
 	inspect_label.name = "InspectLabel"
 	inspect_label.clip_text = true
 	Art.use_value_font(inspect_label, 24)
 
 	message_panel = Panel.new()
 	message_panel.name = "MessagePanel"
-	message_panel.position = Vector2(690, 562)
-	message_panel.size = Vector2(1214, 48)
+	message_panel.position = Vector2(640, 690)
+	message_panel.size = Vector2(1264, 56)
 	message_panel.visible = false
 	add_child(message_panel)
 	message_label = Label.new()
@@ -133,7 +152,7 @@ func _init() -> void:
 
 	# Belgeler: tepsi <-> İşlem Alanı sürükle-bırak katmanı (düğmelerin ve panellerin üstünde)
 	desk = DocumentDesk.new()
-	desk.size = Vector2(1920, 620)
+	desk.size = AREA_SIZE
 	add_child(desk)
 	permit_card = _card("PermitCard", "GİRİŞ İZNİ")
 	bill_card = _card("BillCard", "KONŞİMENTO")
@@ -538,14 +557,14 @@ func _card(node_name: String, title: String, width: float = 460.0) -> DocumentCa
 
 
 ## Tepsi / İşlem Alanı zemin paneli (yalnız görsel; fareyi engellemez).
-func _zone_panel(node_name: String, pos: Vector2, sz: Vector2, color: Color, art_id: String = "") -> Panel:
+func _zone_panel(node_name: String, pos: Vector2, sz: Vector2, color: Color, art_id: String = "", center: bool = true) -> Panel:
 	var p := Panel.new()
 	p.name = node_name
 	p.position = pos
 	p.size = sz
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var frame_only := art_id == "ui/tray_frame"  # tezgâh: yalnız ahşap kenar, içi masa dokusu (tahtalar) görünür
-	var sb: StyleBox = Art.box("ui/frame_wood" if frame_only else art_id, 16.0, not frame_only) if art_id != "" else null
+	var sb: StyleBox = Art.box("ui/frame_wood" if frame_only else art_id, 16.0, center and not frame_only) if art_id != "" else null
 	if sb == null:
 		var flat := StyleBoxFlat.new()
 		flat.bg_color = color
@@ -635,9 +654,10 @@ func _overlay_panel(node_name: String) -> Panel:
 	var p := Panel.new()
 	p.name = node_name
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.09, 0.11, 1.0)
+	sb.bg_color = Color(0.20, 0.14, 0.10, 1.0)
 	p.add_theme_stylebox_override("panel", sb)
-	p.set_anchors_preset(Control.PRESET_FULL_RECT)
+	p.position = DESK_RECT.position
+	p.size = DESK_RECT.size
 	p.visible = false
 	add_child(p)
 	return p
@@ -658,8 +678,8 @@ func _plain_label(parent: Node, node_name: String, font_size: int, color: Color)
 func _center_box(parent: Panel) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.name = "Box"
-	box.position = Vector2(260, 20)
-	box.size = Vector2(1400, 580)
+	box.position = Vector2(60, 40)
+	box.size = Vector2(1192, 680)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 16)
 	parent.add_child(box)
@@ -693,24 +713,24 @@ func _build_end() -> void:
 func _build_summary() -> void:
 	summary_overlay = _overlay_panel("SummaryOverlay")
 
-	summary_label = _column_label("SummaryLabel", Vector2(40, 16), Vector2(420, 580), 24)
+	summary_label = _column_label("SummaryLabel", Vector2(30, 16), Vector2(390, 560), 24)
 	summary_overlay.add_child(summary_label)
-	career_label = _column_label("CareerLabel", Vector2(480, 16), Vector2(340, 580), 24)
+	career_label = _column_label("CareerLabel", Vector2(430, 16), Vector2(310, 560), 24)
 	career_label.add_theme_color_override("font_color", Color(0.75, 0.88, 1.0))
 	summary_overlay.add_child(career_label)
-	mistakes_label = _column_label("MistakesLabel", Vector2(850, 16), Vector2(760, 580), 20)
+	mistakes_label = _column_label("MistakesLabel", Vector2(760, 16), Vector2(520, 560), 20)
 	summary_overlay.add_child(mistakes_label)
 
 	restart_button = _big_button("Sonraki gün", 34, Vector2(260, 110))
 	restart_button.name = "RestartButton"
-	restart_button.position = Vector2(1630, 160)
+	restart_button.position = Vector2(30, 600)
 	restart_button.size = Vector2(260, 110)
 	restart_button.pressed.connect(func() -> void: restart_requested.emit())
 	summary_overlay.add_child(restart_button)
 
 	buy_button = _big_button("İNCELE satın al", 26, Vector2(260, 100))
 	buy_button.name = "BuyInspectButton"
-	buy_button.position = Vector2(1630, 300)
+	buy_button.position = Vector2(310, 610)
 	buy_button.size = Vector2(260, 100)
 	var dis := StyleBoxFlat.new()
 	dis.bg_color = Color(0.20, 0.24, 0.30)
@@ -719,7 +739,7 @@ func _build_summary() -> void:
 	buy_button.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.45))
 	buy_button.pressed.connect(func() -> void: buy_inspect_requested.emit())
 	summary_overlay.add_child(buy_button)
-	buy_label = _column_label("BuyInspectLabel", Vector2(1630, 408), Vector2(260, 90), 20)
+	buy_label = _column_label("BuyInspectLabel", Vector2(590, 610), Vector2(680, 90), 20)
 	buy_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
 	summary_overlay.add_child(buy_label)
 

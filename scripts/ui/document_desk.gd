@@ -9,13 +9,14 @@ signal card_opened(card: DocumentCard)
 signal card_closed(card: DocumentCard)
 
 const SLOT_GAP := 18.0
+const COUNTER_BOTTOM_PAD := 64.0                   # cihaz şeridi yüksekliği (tezgâhın en altı)
 const SLIDE_SECONDS := 0.35
 const SLIDE_STAGGER := 0.12
 
-var emerge_y := 52.0                               # tezgâh kenarının alt çizgisi: belgeler buradan (yuvadan) çıkıp tezgâha kayar
-var tray_rect := Rect2(0, 0, 672, 620)           # tepsi bölgesi (bırakınca kapanır)
-var desk_zone := Rect2(672, 0, 1248, 560)         # İşlem Alanı bölgesi (bırakınca açılır)
-var docs_rect := Rect2(690, 44, 970, 470)         # açık kartların tamamen içinde kalacağı alan
+var emerge_y := 520.0                              # ledge'in alt çizgisi: belgeler buradan (yuvadan) çıkıp tezgâha kayar
+var tray_rect := Rect2(0, 520, 608, 240)           # tezgâh bölgesi (bırakınca kapanır)
+var desk_zone := Rect2(608, 0, 1312, 640)          # büyük masa = İşlem Alanı bölgesi (bırakınca açılır)
+var docs_rect := Rect2(630, 24, 1030, 600)         # açık kartların tamamen içinde kalacağı alan
 
 var cards: Array[DocumentCard] = []               # kayıtlı tüm kartlar (tepsi sırası)
 var _drag_card: DocumentCard
@@ -115,9 +116,18 @@ func _slot_position(card: DocumentCard) -> Vector2:
 			break
 		if c != _drag_card:
 			idx += 1
-	var x := tray_rect.position.x + (tray_rect.size.x - card.size.x) / 2.0
-	var y := tray_rect.position.y + 64.0 + idx * (card.size.y + SLOT_GAP)
-	return Vector2(x, y)
+	# tezgâh küçük: iki sütun; satırlar sığmazsa üst üste biner (yelpaze). En alt COUNTER_BOTTOM_PAD cihaz şeridine ayrılır
+	var count := 0
+	for c in tray_cards():
+		if c != _drag_card:
+			count += 1
+	var rows := maxi(1, (count + 1) / 2)
+	var x := tray_rect.position.x + 12.0 + (idx % 2) * (tray_rect.size.x - card.size.x - 24.0)
+	var avail := tray_rect.size.y - COUNTER_BOTTOM_PAD - 20.0 - card.size.y
+	var step := 0.0
+	if rows > 1:
+		step = minf(card.size.y + SLOT_GAP, avail / float(rows - 1))
+	return Vector2(x, tray_rect.position.y + 20.0 + (idx / 2) * step)
 
 
 func _slide(card: DocumentCard, target: Vector2, delay: float) -> void:

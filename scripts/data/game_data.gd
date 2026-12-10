@@ -36,6 +36,13 @@ const VEHICLE_SPRITES := {
 	"Tır": "vehicle/trailer_truck",
 }
 
+## Kuşbakışı (üst şerit, gümrük sahası) araç sprite'ları: aynı tür adları, sağa bakar.
+const VEHICLE_TD_SPRITES := {
+	"Araba": "vehicle_td/car",
+	"Kamyon": "vehicle_td/truck",
+	"Tır": "vehicle_td/trailer_truck",
+}
+
 ## Normal (serbest) yük türleri
 const ALLOWED_CARGO: Array[String] = [
 	"Meyve", "Sebze", "Tekstil", "Mobilya", "Elektronik", "Makine Parçası", "Un", "Kağıt",
