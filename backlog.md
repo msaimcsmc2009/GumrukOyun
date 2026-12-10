@@ -15,6 +15,11 @@ Kayıt şablonu:
 - **Notlar:** Kararlar, dikkat edilmesi gerekenler, açık sorular
 -->
 
+## Geçici dosya: beyineeklenecekler.md (silinecek)
+- **Başlangıç:** 2026-12-10
+- **Amaç:** Kullanıcı günün özetini Obsidian'a (ikinci beyin) aktaracak; dosya proje kökünde, GitHub'da (`3baaca1`).
+- **Kalanlar:** Kullanıcı evde aktardığını söyleyince `beyineeklenecekler.md`'yi sil, commit + push, bu kaydı kapat.
+
 ## Oyun adı ve piksel logo (beklemede)
 - **Başlangıç:** 2026-12-10
 - **Amaç:** Oyuna İngilizce bir ad bulmak, sonra ada uygun piksel logo yapmak. Kullanıcı "şimdilik bırakalım" dedi.
