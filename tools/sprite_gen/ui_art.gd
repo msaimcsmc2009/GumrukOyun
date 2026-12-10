@@ -129,6 +129,6 @@ static func _stamp(kind: String, worn: bool) -> Image:
 	if worn:
 		for y in h:
 			for x in w:
-				if img.get_pixel(x, y).a > 0.0 and D.hash2(x, y, 31, 100) < 22:
+				if img.get_pixel(x, y).a > 0.0 and D.hash2(x, y, 31, 100) < 9:
 					D.px(img, x, y, -1)
 	return img

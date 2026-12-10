@@ -48,6 +48,7 @@ var _margin: MarginContainer
 var _footer: Label
 var _vehicle_icon: TextureRect
 var _vehicle_type := ""
+var _stamp: TextureRect            # karar kaşesi mürekkebi (show_stamp)
 
 
 func _init() -> void:
@@ -216,6 +217,39 @@ func vehicle_icon_node() -> TextureRect:
 	return _vehicle_icon
 
 
+## Karar kaşesi (yalnız açık Giriş İzni): damga kutusunun üstüne GEÇ / GEÇME mürekkebi basılır. Basıldıysa true.
+func show_stamp(pass_it: bool) -> bool:
+	remove_stamp()
+	if kind != "permit" or not is_open or not _deco.visible:
+		return false
+	var ink := _part("ui/stamp_pass_ink" if pass_it else "ui/stamp_reject_ink", "StampInk", 1.0, 1.0, 0.0, 0.0, -200, 72)
+	if ink == null:
+		return false
+	_stamp = ink
+	_set_stamp_box_visible(false)  # kaşe boş kutunun yerini alır
+	ink.pivot_offset = ink.size / 2.0
+	ink.scale = Vector2(1.25, 1.25)
+	ink.create_tween().tween_property(ink, "scale", Vector2.ONE, 0.08).set_ease(Tween.EASE_OUT)
+	return true
+
+
+func has_stamp() -> bool:
+	return _stamp != null and is_instance_valid(_stamp)
+
+
+func remove_stamp() -> void:
+	if has_stamp():
+		_stamp.queue_free()
+	_stamp = null
+	_set_stamp_box_visible(true)
+
+
+func _set_stamp_box_visible(on: bool) -> void:
+	var box := _deco.get_node_or_null("StampBox") if _deco != null else null
+	if box != null:
+		box.visible = on
+
+
 ## Süs parçalarını (başlık bandı, damga kutusu, araç kutusu, barkod...) kurar; konumlar karta göre sabitlenir.
 func _build_deco() -> void:
 	for ch in _deco.get_children():
@@ -352,6 +386,7 @@ func get_field_controls() -> Dictionary:
 
 ## Kartı boşaltır (başlık kalır) ve yarım kalmış sürüklemeyi bırakır.
 func clear() -> void:
+	remove_stamp()
 	_dragging = false
 	_field_controls = {}
 	for ch in _rows_box.get_children():

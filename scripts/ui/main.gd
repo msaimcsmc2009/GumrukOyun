@@ -26,6 +26,7 @@ const FRAME_WIDTH := 16.0                     # pencere çerçevesi kalınlığ�
 const GROUND_Y := 372.0                       # platform üst yüzeyi (araç tekerlekleri buraya basar)
 const PLATFORM_HEIGHT := 16.0
 
+const STAMP_HOLD_SECONDS := 0.6               # kaşe basıldıktan sonra belgelerin masada kalma süresi
 const VEHICLE_ARRIVE_SECONDS := 2.5
 const VEHICLE_LEAVE_SECONDS := 1.5            # GEÇME: sola geri dönüş
 const VEHICLE_PASS_SECONDS := 1.2             # GEÇ: araç pencereden sağa çıkar; sonra sahada YardView devralır
@@ -60,6 +61,7 @@ var day: DayState
 var career := CareerState.new()
 var _day_report: Dictionary = {}  # end_day sonucu (gün sonu özeti için)
 var _tween: Tween
+var _stamp_timer: Tween  # kaşe sonrası belgeleri toplama gecikmesi
 var _leaving := false  # karar sonrası araç çıkış animasyonunda
 var _shift_active := false  # bülten kapandı, mesai sürüyor (saat akar)
 var _summary_shown := false
@@ -171,7 +173,12 @@ func _on_decision(pass_it: bool, marked_reason: String) -> void:
 	elif res.get("correct", false):
 		Sfx.play("coin", 0.25)
 	Sfx.play("engine_leave")
-	work_area.clear_cards()
+	if work_area.permit_card.has_stamp():
+		# kaşe kısa bir an görünsün, sonra belgeler toplanır (araç bu arada çıkmaya başlar)
+		_stamp_timer = create_tween()
+		_stamp_timer.tween_callback(work_area.clear_cards).set_delay(STAMP_HOLD_SECONDS)
+	else:
+		work_area.clear_cards()
 	_update_info()
 	_leaving = true
 	yard.release(pass_it)

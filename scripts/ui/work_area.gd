@@ -546,6 +546,7 @@ func is_end_visible() -> bool:
 
 func _on_stamp(pass_it: bool) -> void:
 	Sfx.play("stamp_pass" if pass_it else "stamp_reject")
+	permit_card.show_stamp(pass_it)  # Giriş İzni masada açıksa kaşe basılır
 	decision_made.emit(pass_it, "" if pass_it else inspect.marked_reason())
 
 

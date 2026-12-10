@@ -95,3 +95,42 @@ func test_closed_objects_stay_on_counter_without_rotation() -> void:
 		assert_true(wa.desk.tray_rect.encloses(Rect2(card.position, card.size)), "tezgâhta: %s" % card.name)
 	main._kill_tween()
 	main.free()
+
+
+func test_decision_stamps_open_permit_then_clears() -> void:
+	var main := _new_main()
+	var wa: WorkArea = main.work_area
+	for pass_it in [true, false]:
+		main._start_day()
+		wa.hide_bulletin()
+		var c: VehicleCase = main.day.current_case()
+		wa.show_case(c, main.day.rules, main.day.today, "08:00")
+		wa.set_stamps_enabled(true)
+		wa.desk.open_all()
+		assert_false(wa.permit_card.has_stamp(), "karar öncesi kaşe yok")
+		wa._on_stamp(pass_it)
+		assert_true(wa.permit_card.has_stamp(), "kaşe basıldı")
+		var ink: TextureRect = wa.permit_card.find_child("StampInk", true, false)
+		assert_true(ink != null)
+		var want := Art.tex("ui/stamp_pass_ink" if pass_it else "ui/stamp_reject_ink")
+		assert_eq(ink.texture, want, "doğru kaşe")
+		assert_true(Rect2(Vector2.ZERO, wa.permit_card.size).encloses(Rect2(ink.position, ink.size)), "kaşe belgenin içinde")
+		assert_true(wa.desk.present_count() > 0, "belgeler kaşe süresince masada")
+		main._stamp_timer.custom_step(1.0)
+		assert_eq(wa.desk.present_count(), 0, "sonra toplandı")
+		assert_false(wa.permit_card.has_stamp(), "kaşe temizlendi")
+		main._kill_tween()
+		main._leaving = false
+		main.career.new_game()
+	main._kill_tween()
+	main.free()
+
+
+func test_closed_permit_gets_no_stamp() -> void:
+	var main := _new_main()
+	var wa: WorkArea = main.work_area
+	main._start_day()
+	wa.show_case(main.day.current_case(), main.day.rules, main.day.today, "08:00")
+	assert_false(wa.permit_card.show_stamp(true), "tezgâhta kapalıyken kaşe basılmaz")
+	main._kill_tween()
+	main.free()

@@ -11,6 +11,14 @@ Kayıt şablonu:
 - **Notlar:** (varsa) önemli kararlar
 -->
 
+## 2026-12-10 — GEÇ/GEÇME kaşesi Giriş İzni'ne basılıyor
+- **Özet:** Kullanıcı onayladı ("evet ekleyelim"). Karar düğmesine basınca, Giriş İzni masada açıksa damga kutusunun
+  yerine yeşil GEÇ / kırmızı GEÇME mürekkebi basılır (küçük "pat" animasyonu), belgeler 0,6 sn sonra toplanır (araç bu
+  arada çıkmaya başlar). Tezgâhta kapalıysa kaşe basılmaz; oynanış/zorunluluk değişmedi. Mürekkep aşınması %22 → %9
+  (okunurluk). 189/189 test (yeni: kaşe türü/konumu/temizlenmesi, kapalı belgeye kaşe yok).
+- **Değişen dosyalar:** `scripts/ui/{document_card,work_area,main}.gd`, `tools/sprite_gen/ui_art.gd`,
+  `assets/generated/ui/stamp_*_ink.png`, `tests/{test_documents,test_layout_verify}.gd`
+
 ## 2026-12-10 — Belge görselleri: tezgâhta kapalı nesne, masada açık evrak
 - **Özet:** Kullanıcı PP'deki kapalı pasaport kapağı / açık vize sayfasını referans verdi ("aynısı değil, referans;
   önce ücretsiz asset ara, yoksa kendin yap"). `arastirma-ajani`: uygun CC0/CC-BY belge paketi yok (tek PP tarzı paket

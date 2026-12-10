@@ -178,6 +178,9 @@ func _play_career(buy_after_day: int) -> void:
 			assert_eq(main.day.wrong_count, 0, "gün %d araç %d doğru karar" % [n, i])
 			assert_eq(main.day.money, day_money_before + GameData.REWARD_CORRECT)
 			assert_true(wa.pass_button.disabled and wa.reject_button.disabled, "karar sonrası düğmeler kapalı")
+			if wa.permit_card.has_stamp():
+				# Giriş İzni masadaysa kaşe basıldı; belgeler kısa gecikmeyle toplanır
+				main._stamp_timer.custom_step(1.0)
 			assert_eq(wa.desk.present_count(), 0, "belgeler temizlendi")
 			assert_true(main.yard.pass_active, "çıkış başladı")
 			assert_true(main.yard.current_vehicle == null)
