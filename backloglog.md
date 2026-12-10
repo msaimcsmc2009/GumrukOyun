@@ -11,6 +11,12 @@ Kayıt şablonu:
 - **Notlar:** (varsa) önemli kararlar
 -->
 
+## 2026-12-10 — Plomba (gümrük mührü) denendi ve kaldırıldı
+- **Özet:** Kullanıcı isteğiyle ilk günden açık, `GameData.SEAL_FEATURE` ile kapatılabilir plomba mekaniği eklendi
+  (`59bf55c`: mühür kutusu, 4 plomba 1 doğru + 3 benzer, kapıya sürükle, yanlış seri = usul hatası). Kullanıcı
+  denedikten sonra "eklediğin gibi kaldır" dedi → commit revert edildi; oyun kaşe sistemi hâline (`b00beac`) döndü.
+  `notes.md`'ye "denendi, kaldırıldı" notu düşüldü.
+
 ## 2026-12-10 — Kaşe sistemi: doğru belgeye kaşe (Fikir 1)
 - **Özet:** Kullanıcı kaşenin oynanışa bir şey katmasını istedi (PP kopyası olmadan). GEÇ/GEÇME butonları kalktı;
   masada sürüklenen iki fiziksel kaşe (`scripts/ui/stamp_tool.gd`, sprite `ui/stamp_tool_*`). Mürekkep, bırakılan

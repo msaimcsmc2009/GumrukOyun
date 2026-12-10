@@ -20,8 +20,6 @@ signal restart_requested
 signal shift_started  # Gümrük Bülteni'ndeki "Mesaiye başla"
 signal buy_inspect_requested  # gün sonu özetindeki "İNCELE satın al"
 signal procedure_error(doc_kind: String)  # gerekmeyen belgeye kaşe basıldı (usul hatası; ceza main/DayState'te)
-signal seal_attached(series: String)  # doğru plomba yük kapısına takıldı (karar hemen ardından gelir)
-signal seal_wrong(series: String, expected: String)  # yanlış seri takıldı (usul hatası; ceza main/DayState'te)
 
 const COLOR_BG := Color(0.20, 0.22, 0.24)
 const COLOR_TRAY := Color(0.76, 0.58, 0.38)
@@ -38,7 +36,6 @@ const BUTTON_X := 1676.0
 const BUTTON_W := 228.0
 const STAMP_POS_PASS := Vector2(1690, 30)       # kaşe nesnelerinin masadaki yerleri (altlarında GEÇ / GEÇME etiketi)
 const STAMP_POS_REJECT := Vector2(1810, 30)
-const SEAL_BOX_POS := Vector2(1676, 480)         # mühür kutusu (düğme sütununun altı; kutu 228 x 208, y 480..688)
 const DOC_OPTS := {"inline": true, "value_size": 30, "caption_size": 20, "title_size": 26}
 const RULES_OPTS := {"inline": false, "value_size": 22, "caption_size": 20, "title_size": 26}
 
@@ -54,9 +51,6 @@ var desk_panel: Panel
 var tray_hint: Label
 var pass_stamp: StampTool       # masadaki yeşil GEÇ kaşesi
 var reject_stamp: StampTool     # masadaki kırmızı GEÇME kaşesi
-var seal_box: SealBox           # plomba kutusu (SEAL_FEATURE; yalnız plomba beklenirken görünür)
-var seal_door: Panel            # sürüklerken yük kapısı vurgusu
-var seal_drop_rect := Rect2()   # penceredeki aracın yük kapısı (WorkArea yerel; main her araçta verir)
 var inspect_button: Button
 var scan_button: Button
 var message_panel: Panel
@@ -93,8 +87,6 @@ var _marked_reason := ""           # GEÇME kararı kilitlenirken işaretli nede
 var _stamped: Dictionary = {}      # kaşelenen gerekli belge kimlikleri
 var _decision_done := false        # karar tamamlandı, decision_made gönderildi
 var _required: Array[String] = []  # bu araçta kaşelenecek belgeler (StampRules)
-var _awaiting_seal := false        # GEÇ kaşeleri tamam, plomba bekleniyor
-var _seal_series := ""             # bugünün doğru serisi
 
 
 func _init() -> void:
@@ -190,24 +182,6 @@ func _init() -> void:
 	pass_stamp.place_at(STAMP_POS_PASS)
 	reject_stamp.place_at(STAMP_POS_REJECT)
 
-	# Plomba (SEAL_FEATURE): kapı vurgusu + mühür kutusu; yalnız plomba beklenirken görünür
-	seal_door = Panel.new()
-	seal_door.name = "SealDoorHighlight"
-	seal_door.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	seal_door.visible = false
-	var door_sb := StyleBoxFlat.new()
-	door_sb.bg_color = Color(1.0, 0.85, 0.2, 0.16)
-	door_sb.set_border_width_all(4)
-	door_sb.border_color = Color(1.0, 0.85, 0.2, 0.85)
-	door_sb.set_corner_radius_all(6)
-	seal_door.add_theme_stylebox_override("panel", door_sb)
-	add_child(seal_door)
-	seal_box = SealBox.new()
-	seal_box.position = SEAL_BOX_POS
-	seal_box.tag_dropped.connect(_on_seal_dropped)
-	seal_box.drag_changed.connect(_on_seal_drag_changed)
-	add_child(seal_box)
-
 	set_stamps_enabled(false)
 	configure_day(GameData.MVP_RULES, 1)
 	_build_summary()
@@ -286,9 +260,6 @@ func show_case(c: VehicleCase, rules: Array = VehicleCase.ALL_REASONS, today: St
 			rule_rows.append(["Ağırlık toleransı: %%%d" % roundi(GameData.WEIGHT_TOLERANCE * 100.0), ""])
 		for line in StampRules.booklet_lines(_day_number):
 			rule_rows.append([line, ""])
-		var seal_line := SealRules.booklet_line(DayRules.load_day(_day_number))
-		if seal_line != "":
-			rule_rows.append([seal_line, ""])
 		rules_card.setup("KURALLAR", rule_rows, RULES_OPTS)
 		present.append(rules_card)
 
@@ -403,9 +374,6 @@ func _refresh_stamps() -> void:
 	scan_button.disabled = not _stamps_enabled or _scan_done
 	scan_button.text = "TARANDI" if _scan_done else "TARA"
 	hint_label.text = HINT_REJECT if (_stamps_enabled and inspect_unlocked and not inspect.has_flags()) else ""
-	if _awaiting_seal:
-		hint_label.text = SealRules.HINT
-	seal_box.set_tags_enabled(_awaiting_seal and _stamps_enabled)
 
 
 ## İNCELE cihazı satın alındı mı (main gün başında / satın almada çağırır). Kilitliyken mod kapanır.
@@ -499,9 +467,6 @@ func show_bulletin(dr: DayRules, day_number: int, money: int, extra: String = ""
 	else:
 		bulletin_title.text = "Gümrük Bülteni"
 		bulletin_body.text = "Bugünün kuralı: izin ve konşimentodaki plakalar uyuşmalı."
-	var seal_text := SealRules.bulletin_line(dr, day_number)
-	if seal_text != "":
-		bulletin_body.text += "\n\n" + seal_text
 	if extra != "":
 		bulletin_body.text += "\n\n" + extra
 	bulletin_info.text = "Gün %d/%d       Para: %d ₺        Günlük gider: %d ₺" % [
@@ -603,7 +568,6 @@ func is_end_visible() -> bool:
 # ---------------------------------------------------------------- Kaşe (karar)
 
 func _reset_stamp_session() -> void:
-	_end_seal_wait()
 	_decision_set = false
 	_decision_done = false
 	_decision_pass = false
@@ -621,8 +585,6 @@ func required_docs() -> Array[String]:
 func can_stamp(pass_it: bool) -> bool:
 	if not _stamps_enabled:
 		return false
-	if _awaiting_seal:
-		return false  # karar verildi, plomba bekleniyor
 	if _decision_set:
 		return _decision_pass == pass_it
 	return pass_it or not inspect_unlocked or inspect.has_flags()
@@ -675,21 +637,13 @@ func stamp_card(card: DocumentCard, pass_it: bool, pos: Variant = null) -> bool:
 	else:
 		procedure_error.emit(kind)
 	_refresh_stamps()
-	if not _decision_done and not _awaiting_seal and _required.size() > 0 and _stamped.size() >= _required.size():
-		if _case != null and SealRules.needs_seal_for_day(_day_number, _case.vehicle_type, _decision_pass):
-			_begin_seal_wait()
-		else:
-			_finish_decision()
+	if not _decision_done and _required.size() > 0 and _stamped.size() >= _required.size():
+		_decision_done = true
+		var reason := _marked_reason
+		if not _decision_pass and inspect.marked_reason() != "":
+			reason = inspect.marked_reason()
+		decision_made.emit(_decision_pass, "" if _decision_pass else reason)
 	return true
-
-
-## Kararı gönderir (gereken kaşeler + varsa plomba tamam).
-func _finish_decision() -> void:
-	_decision_done = true
-	var reason := _marked_reason
-	if not _decision_pass and inspect.marked_reason() != "":
-		reason = inspect.marked_reason()
-	decision_made.emit(_decision_pass, "" if _decision_pass else reason)
 
 
 ## Kolaylık (testler/kısayol): gerekli belgeleri masaya açıp hepsini aynı kararla kaşeler. Karar tamamlandıysa true.
@@ -701,8 +655,6 @@ func decide_by_stamps(pass_it: bool) -> bool:
 			desk.move_to_desk(card)
 	for card in required_cards():
 		stamp_card(card, pass_it)
-	if _awaiting_seal:
-		attach_seal(_seal_series)  # testler/kısayol: doğru plomba da takılır
 	return _decision_set and _stamped.size() >= _required.size()
 
 
@@ -729,69 +681,6 @@ func _doc_id(card: DocumentCard) -> String:
 ## Kaşe nesnesi bırakıldı: lastik yüzün altındaki belgeye basılır (yoksa hiçbir şey olmaz; kaşe yine yerine döner).
 func _on_stamp_released(tool: StampTool) -> void:
 	stamp_at(tool.face_point(), tool.pass_it)
-
-
-# ---------------------------------------------------------------- Plomba (SealRules / GameData.SEAL_FEATURE)
-
-## Plomba bekleniyor mu (gereken kaşeler basıldı, kamyon/tır GEÇ).
-func is_awaiting_seal() -> bool:
-	return _awaiting_seal
-
-
-## Bugünün doğru plomba serisi (plomba beklenmiyorsa "").
-func seal_series() -> String:
-	return _seal_series if _awaiting_seal else ""
-
-
-func _begin_seal_wait() -> void:
-	_awaiting_seal = true
-	_seal_series = SealRules.series_for_day(_day_number)
-	var seed_value := hash("%s/%s/%d" % [_case.permit_plate, _case.seal_number, _day_number])
-	seal_box.open(SealRules.make_choices(_seal_series, seed_value))
-	_refresh_stamps()
-
-
-func _end_seal_wait() -> void:
-	_awaiting_seal = false
-	_seal_series = ""
-	if seal_box != null:
-		seal_box.close()
-
-
-## Plomba kutudan bırakıldı: sprite merkezi yük kapısı bölgesindeyse takılır, değilse hiçbir şey olmaz (plomba kutuya döner).
-func _on_seal_dropped(series: String, global_point: Vector2) -> void:
-	drop_seal(global_point - global_position, series)
-
-
-func _on_seal_drag_changed(on: bool) -> void:
-	seal_door.visible = on and _awaiting_seal and seal_drop_rect.size != Vector2.ZERO
-	seal_door.position = seal_drop_rect.position
-	seal_door.size = seal_drop_rect.size
-
-
-## Plombayı WorkArea yerel noktasına bırakır. Kapı bölgesi dışı / plomba beklenmiyor: false.
-func drop_seal(point: Vector2, series: String) -> bool:
-	if not _awaiting_seal or not _stamps_enabled or not seal_drop_rect.has_point(point):
-		return false
-	return attach_seal(series)
-
-
-## Plombayı yük kapısına takar (bırakma doğrulaması yapılmış sayılır). Doğru seri: araca takılır, karar gider (true).
-## Yanlış seri: usul hatası sinyali, plomba kutuya döner (false).
-func attach_seal(series: String) -> bool:
-	if not _awaiting_seal:
-		return false
-	if series != _seal_series:
-		seal_wrong.emit(series, _seal_series)
-		return false
-	_awaiting_seal = false
-	seal_box.close()
-	seal_door.visible = false
-	Sfx.play("inspect_link")
-	seal_attached.emit(series)
-	_refresh_stamps()
-	_finish_decision()
-	return true
 
 
 # ---------------------------------------------------------------- Kurulum yardımcıları

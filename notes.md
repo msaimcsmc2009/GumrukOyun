@@ -130,12 +130,7 @@ Kullanıcı: kaşe yalnız görüntü olmasın, oyuncudan iş istesin; PP'den ç
 - İNCELE açıksa GEÇME kaşesi yine işaretli tutarsızlık ister.
 - İleride (Fikir 2, onay bekliyor): geçen kamyon/tıra numaralı gümrük mührü (plomba) takma.
 
-## Plomba / Gümrük Mührü (deneme, kullanıcı kararı bekliyor — 2026-12-10)
+## Plomba / Gümrük Mührü — denendi, kaldırıldı (2026-12-10)
 
-Kullanıcı: "görüp karar vermem için ilk günden ekle, her an vazgeçebilirim, geri dönebilecek şekilde". Bu yüzden tek
-anahtarla kapatılabilir: `GameData.SEAL_FEATURE` (false → oyun tamamen kaşe sistemindeki hâline döner) + gün verisi
-`DayRules.seal_required` / `seal_series`. Ayrı commit'te (gerekirse `git revert`).
-- Yalnız **GEÇ** verilen **Kamyon/Tır**: gerekli kaşelerden sonra masadaki mühür kutusundan doğru seri numaralı
-  plombayı alıp penceredeki aracın yük kapısına sürükle → araç gider. Arabada ve GEÇME'de plomba yok.
-- Doğru seri bültende ve Kurallar kitapçığında ("Bugünün mühür serisi: GM-47"); kutuda 1 doğru + benzer görünen
-  sahteler (GM-74, GN-47...). Yanlış plomba = usul hatası (araç başına en fazla 1 ceza), plomba geri döner.
+GEÇ alan kamyon/tıra doğru seri plombayı yük kapısına takma mekaniği denendi (commit `59bf55c`), kullanıcı oynadıktan
+sonra "eklediğin gibi kaldır" dedi → revert edildi. Kullanıcı tekrar istemedikçe önerme.

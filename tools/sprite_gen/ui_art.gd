@@ -51,7 +51,6 @@ static func generate() -> void:
 	D.save(_stamp("reject", true), "ui/stamp_reject_ink")
 	D.save(_stamp_tool("pass"), "ui/stamp_tool_pass")
 	D.save(_stamp_tool("reject"), "ui/stamp_tool_reject")
-	D.save(_seal_tag(), "ui/seal_tag")
 
 
 ## Açık, sıcak (bal/meşe) tezgâh döşemesi: yatay tahtalar (her biri 8 satır), uzun damarlar, tahta araları koyu. 64x16. Tile edilir.
@@ -173,26 +172,4 @@ static func _stamp_tool(tone: String) -> Image:
 	D.rect(img, 2, 22, 16, 1, Pal.SLATE)
 	# mürekkep kenarı
 	D.rect(img, 2, 25, 16, 1, base)
-	return img
-
-
-## Plomba (gümrük mührü, 12x15): turuncu plastik etiket + üstte tel halka. Seri numarası kodla (VT323) altına yazılır.
-static func _seal_tag() -> Image:
-	var img := D.new_img(12, 15)
-	# tel halka
-	D.rect(img, 3, 0, 6, 1, Pal.GRAY_LIGHT)
-	D.rect(img, 3, 1, 1, 4, Pal.GRAY)
-	D.rect(img, 8, 1, 1, 4, Pal.SLATE)
-	# etiket gövdesi
-	D.rect(img, 0, 4, 12, 11, Pal.BLACK)
-	D.rect(img, 1, 5, 10, 9, Pal.ORANGE)
-	D.rect(img, 1, 5, 10, 1, Pal.YELLOW)
-	D.rect(img, 1, 5, 1, 9, Pal.YELLOW)
-	D.rect(img, 1, 13, 10, 1, Pal.BROWN)
-	D.rect(img, 10, 6, 1, 7, Pal.BROWN)
-	D.round_corners(img, 0, 4, 12, 11)
-	# delik + okunur şerit
-	D.rect(img, 5, 6, 2, 2, Pal.BLACK)
-	D.rect(img, 2, 9, 8, 3, Pal.CREAM)
-	D.rect(img, 2, 11, 8, 1, Pal.TAN)
 	return img

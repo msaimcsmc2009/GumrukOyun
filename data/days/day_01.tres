@@ -13,5 +13,3 @@ bulletin_text = "Bugünden itibaren görevdesiniz. Giriş İzni ile Konşimento 
 Kararınızı kaşeyle verin: yeşil GEÇ ya da kırmızı GEÇME kaşesini tutup Giriş İzni'nin üstüne bırakın."
 stamp_by_type = false
 stamp_slip = false
-seal_required = true
-seal_series = "GM-47"

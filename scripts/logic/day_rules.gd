@@ -9,8 +9,6 @@ extends Resource
 @export_multiline var bulletin_text: String = ""
 @export var stamp_by_type: bool = false  ## Kamyon/Tır'da Giriş İzni yerine Konşimento kaşelenir
 @export var stamp_slip: bool = false  ## Tartı Fişi de kaşelenir
-@export var seal_required: bool = false  ## GEÇ verilen Kamyon/Tır yük kapısına plomba takılır (GameData.SEAL_FEATURE açıkken)
-@export var seal_series: String = ""  ## günün doğru mühür serisi, örn. "GM-47"
 
 
 ## res://data/days/day_NN.tres dosyasını yükler; yoksa null.

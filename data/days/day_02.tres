@@ -13,5 +13,3 @@ bulletin_text = "Yeni kural: Giriş İzninin geçerlilik tarihi bugünün tarihi
 Kamyon ve Tır'larda kaşe Giriş İzni'ne değil Konşimento'ya basılır. Arabalarda Giriş İzni kaşelenir."
 stamp_by_type = true
 stamp_slip = false
-seal_required = true
-seal_series = "GM-18"

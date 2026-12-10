@@ -55,7 +55,7 @@ func test_open_documents_fit_desk_and_fields_are_inside() -> void:
 	assert_true(open.size() >= 5)
 	for card in open:
 		assert_true(wa.desk.docs_rect.encloses(Rect2(card.position, card.size)), "masada: %s" % card.name)
-		assert_true(card.size.x <= 560.0 and card.size.y <= 440.0, "makul boyut: %s" % card.name)
+		assert_true(card.size.x <= 560.0 and card.size.y <= 400.0, "makul boyut: %s" % card.name)
 		var rect := Rect2(Vector2.ZERO, card.size)
 		for field in card.get_field_controls():
 			var v: Control = card.get_field_controls()[field]
@@ -109,8 +109,6 @@ func test_decision_stamps_open_permit_then_clears() -> void:
 		wa.desk.open_all()
 		assert_false(wa.permit_card.has_stamp(), "karar öncesi kaşe yok")
 		assert_true(wa.stamp_card(wa.permit_card, pass_it), "kaşe basıldı")
-		if wa.is_awaiting_seal():  # kamyon/tır GEÇ: plomba da takılır
-			wa.attach_seal(wa.seal_series())
 		assert_true(wa.permit_card.has_stamp(), "kaşe izi var")
 		var ink: TextureRect = wa.permit_card.find_child("StampInk", true, false)
 		assert_true(ink != null)

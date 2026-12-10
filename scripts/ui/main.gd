@@ -38,15 +38,6 @@ const SPRITE_SEAL_POS := {  # mühür etiketinin sprite üzerindeki konumu (tür
 	"Araba": Vector2(304, 208), "Kamyon": Vector2(280, 104), "Tır": Vector2(416, 128),
 }
 
-const SEAL_DOOR_SPRITE := {  # yakın plan sprite: yük kapısı (kargo bölümü) bölgesi ve takılı plomba konumu (araç yerel, ekran px)
-	"Kamyon": {"rect": Rect2(264, 40, 216, 280), "tag": Vector2(322, 168)},
-	"Tır": {"rect": Rect2(400, 20, 200, 260), "tag": Vector2(456, 188)},
-}
-const SEAL_DOOR_PLACEHOLDER := {
-	"Kamyon": {"rect": Rect2(0, 12, 290, 118), "tag": Vector2(110, 60)},
-	"Tır": {"rect": Rect2(0, 10, 440, 158), "tag": Vector2(150, 70)},
-}
-
 const COLOR_SKY := Color(0.55, 0.70, 0.82)
 const COLOR_HILLS := Color(0.45, 0.58, 0.45)
 const COLOR_ROAD := Color(0.12, 0.12, 0.12)
@@ -75,9 +66,6 @@ var _leaving := false  # karar sonrası araç çıkış animasyonunda
 var _shift_active := false  # bülten kapandı, mesai sürüyor (saat akar)
 var _summary_shown := false
 var _stop_x := 0.0
-var _door_local := Rect2()    # yük kapısı bölgesi (araç yerel); Araba için boş
-var _seal_tag_pos := Vector2.ZERO
-var _seal_on_door: Control     # araca takılı plomba görseli
 
 
 func _ready() -> void:
@@ -170,7 +158,6 @@ func _on_vehicle_arrived() -> void:
 	if c == null or day.is_finished():
 		return
 	vehicle.position.x = _stop_x
-	work_area.seal_drop_rect = _door_rect()
 	work_area.show_case(c, day.rules, day.today, day.time_string())
 	work_area.set_stamps_enabled(true)
 
@@ -215,51 +202,6 @@ func _on_procedure_error(_doc_kind: String) -> void:
 	work_area.show_result(res)
 	Sfx.play("warning", 0.25)
 	_update_info()
-
-
-## Yanlış plomba serisi: usul hatası (kaşe usul hatasıyla AYNI sayaç: araç başına en fazla bir ceza). Ceza uygulanmadıysa
-## yalnız bilgilendirme gösterilir. Plomba kutuya döner, oyuncu doğrusunu takar.
-func _on_seal_wrong(_series: String, expected: String) -> void:
-	if _leaving or day == null or day.is_finished():
-		return
-	var text := SealRules.wrong_seal_text(expected)
-	var res := day.procedure_error(text)
-	Sfx.play("warning", 0.25)
-	if res["applied"]:
-		work_area.show_result(res)
-		_update_info()
-	else:
-		work_area.set_message(text)
-
-
-## Doğru plomba takıldı: yük kapısında küçük plomba görseli (araçla birlikte gider). Karar hemen ardından gelir.
-func _on_seal_attached(_series: String) -> void:
-	_clear_door_seal()
-	if _door_local.size == Vector2.ZERO:
-		return
-	_seal_on_door = SealTag.make_sprite("SealOnDoor", 3)
-	_seal_on_door.position = _seal_tag_pos
-	vehicle.add_child(_seal_on_door)
-
-
-func _clear_door_seal() -> void:
-	if _seal_on_door != null:
-		_seal_on_door.queue_free()
-		_seal_on_door = null
-
-
-func _set_door(def: Dictionary) -> void:
-	_door_local = def.get("rect", Rect2())
-	_seal_tag_pos = def.get("tag", Vector2.ZERO)
-
-
-## Yük kapısı bölgesi (WorkArea yerel koordinatı, pencereyle kırpılmış). Araba: boş.
-func _door_rect() -> Rect2:
-	if _door_local.size == Vector2.ZERO:
-		return Rect2()
-	var origin := scene_root.position - work_area.position
-	var r := Rect2(origin + vehicle.position + _door_local.position, _door_local.size)
-	return r.intersection(Rect2(origin, WINDOW_SIZE))
 
 
 func _on_vehicle_left() -> void:
@@ -476,7 +418,6 @@ func _sync_scene_target(field: String, ctrl: Control, active: bool) -> void:
 
 ## Gelen aracın türüne göre siluet, mühür etiketi metni ve durma noktasını ayarlar.
 func _apply_vehicle(c: VehicleCase) -> void:
-	_clear_door_seal()
 	_layout_vehicle(c.vehicle_type, c.vehicle_color)
 	seal_text.text = "MÜHÜR %s" % c.seal_number
 
@@ -491,15 +432,12 @@ func _layout_vehicle(type_name: String, color: Color) -> void:
 	var seal_pos := Vector2.ZERO
 	var sz := Vector2.ZERO
 	var view_off := -1.0  # yakın plan sprite'ı: pencerede görünen sol kenar (px); < 0 = placeholder (ortala)
-	_door_local = Rect2()
 	var spr := Art.sprite(GameData.VEHICLE_SPRITES.get(type_name, GameData.VEHICLE_SPRITES["Araba"]), "Sprite")
 	if spr != null:
 		v.add_child(spr)
 		sz = spr.size
 		seal_pos = SPRITE_SEAL_POS.get(type_name, SPRITE_SEAL_POS["Araba"])
 		view_off = float(SPRITE_VIEW_OFFSET.get(type_name, SPRITE_VIEW_OFFSET["Araba"]) * GameData.PIXEL_SCALE)
-		var door_def: Dictionary = SEAL_DOOR_SPRITE.get(type_name, {})
-		_set_door(door_def)
 		type_name = ""
 	match type_name:
 		"":
@@ -515,7 +453,6 @@ func _layout_vehicle(type_name: String, color: Color) -> void:
 			for x in [70.0, 150.0, 360.0]:
 				_circle(v, "Wheel", Vector2(x, sz.y - r), r, COLOR_WHEEL)
 			seal_pos = Vector2(60, 50)
-			_set_door(SEAL_DOOR_PLACEHOLDER["Kamyon"])
 		"Tır":
 			sz = Vector2(640, 210)
 			var r := 28.0
@@ -530,7 +467,6 @@ func _layout_vehicle(type_name: String, color: Color) -> void:
 			for x in [280.0, 340.0, 400.0, 510.0, 590.0]:
 				_circle(v, "Wheel", Vector2(x, sz.y - r), r, COLOR_WHEEL)
 			seal_pos = Vector2(130, 70)
-			_set_door(SEAL_DOOR_PLACEHOLDER["Tır"])
 		_:
 			type_name = "Araba"
 			sz = Vector2(300, 110)
@@ -570,8 +506,6 @@ func _build_work_area() -> void:
 	work_area.size = WorkArea.AREA_SIZE
 	work_area.decision_made.connect(_on_decision)
 	work_area.procedure_error.connect(_on_procedure_error)
-	work_area.seal_attached.connect(_on_seal_attached)
-	work_area.seal_wrong.connect(_on_seal_wrong)
 	work_area.restart_requested.connect(_on_continue_requested)
 	work_area.shift_started.connect(_on_shift_started)
 	work_area.buy_inspect_requested.connect(_on_buy_inspect)
