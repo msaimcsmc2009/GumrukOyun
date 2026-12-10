@@ -23,6 +23,11 @@ BeckettRuntime="*uid://do68dqybesb7r"
 effort_schema=2
 dock_revealed=true
 
+[gui]
+
+theme/custom_font="res://assets/fonts/game_font.tres"
+
+
 [display]
 
 window/size/viewport_width=1920

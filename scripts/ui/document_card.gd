@@ -26,11 +26,14 @@ var _dragging := false
 
 
 func _init() -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = COLOR_PAPER
-	sb.set_border_width_all(3)
-	sb.border_color = COLOR_CAPTION
-	sb.set_corner_radius_all(4)
+	var sb: StyleBox = Art.box("ui/paper", 12.0)
+	if sb == null:
+		var flat := StyleBoxFlat.new()
+		flat.bg_color = COLOR_PAPER
+		flat.set_border_width_all(3)
+		flat.border_color = COLOR_CAPTION
+		flat.set_corner_radius_all(4)
+		sb = flat
 	sb.set_content_margin_all(12)
 	add_theme_stylebox_override("panel", sb)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -59,7 +62,7 @@ func _init() -> void:
 
 ## Kart içi kenar boşluğu.
 func set_margin(px: int) -> void:
-	(get_theme_stylebox("panel") as StyleBoxFlat).set_content_margin_all(px)
+	get_theme_stylebox("panel").set_content_margin_all(px)
 
 
 ## Açık: satırlar görünür, geniş. Kapalı: yalnız başlık, dar (tepsi görünümü). Boyut hemen güncellenir.
@@ -91,7 +94,7 @@ func setup(title: String, rows: Array, opts: Dictionary = {}) -> void:
 	for row in rows:
 		var caption := Label.new()
 		caption.text = row[0]
-		caption.add_theme_font_size_override("font_size", caption_size)
+		Art.use_value_font(caption, caption_size)
 		caption.add_theme_color_override("font_color", COLOR_CAPTION)
 		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var has_value := String(row[1]) != ""
@@ -100,7 +103,7 @@ func setup(title: String, rows: Array, opts: Dictionary = {}) -> void:
 			value = Label.new()
 			value.name = "Value"
 			value.text = row[1]
-			value.add_theme_font_size_override("font_size", value_size)
+			Art.use_value_font(value, value_size)
 			value.add_theme_color_override("font_color", COLOR_INK)
 			value.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			value.mouse_filter = Control.MOUSE_FILTER_IGNORE

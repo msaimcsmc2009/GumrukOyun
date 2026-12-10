@@ -1,80 +1,69 @@
-# Araştırma: Papers, Please görsel dersleri ve 2D piksel asset yolu (2026-12-09)
+# Araştırma: 2D piksel asset yolu (güncelleme 2026-12-10, ilk sürüm 2026-12-09)
 
-> `arastirma-ajani` raporu. **Uyarı:** Web araması sınırlı kaldı. Aşağıdakilerin bir kısmı modelin genel
-> bilgisi, doğrulanmadı ("Belirsiz kalanlar" bölümüne bak). Lisansları indirmeden önce paketin kendi sayfasında kontrol et.
+> `arastirma-ajani` raporları. 2026-12-10'da web'de doğrulandı; doğrulanamayanlar en altta. Lisansları indirmeden önce
+> paketin kendi sayfasında tekrar kontrol et.
 
-## Kısa öneri
-- **Çözünürlük:** Küçük bir prototiple iki yol denenecek:
-  - (a) `viewport` modu, 480×270 ya da 640×360 iç çözünürlük + integer scale
-  - (b) `canvas_items` modunda 1920×1080, sprite'lar Nearest filtreyle ×3 ya da ×4
-  Belge metni okunaklı kalsın diye (b) daha güvenli olabilir.
-- **Yol:** Araç ve yol için hazır CC0 paket (Kenney) kullanılır. Kimliği taşıyan parçalar (kulübe, belgeler, damgalar, memur) kendimiz çizilir.
-- **Çizim aracı:** Pixelorama (ücretsiz, MIT, Godot ile yapılmış). Gerekirse ileride Aseprite (~20 USD).
-- **Yapay zekâ:** Asset üretiminde kullanılmayacak (stil tutarsızlığı ve lisans belirsizliği). En fazla fikir ve referans için.
+## Karar (kullanıcı, 2026-12-10)
+- **Karma yol:** font, ses ve uygun araçlar hazır serbest paketlerden; kimlik parçaları (tır+dorse, kulübe/cam, belgeler,
+  damgalar, masa) Claude'un yazdığı Godot betiğiyle koddan üretilir (`tools/sprite_gen/`). Kullanıcı sonra elden geçirebilir.
+- **Depo herkese açık:** yalnızca yeniden dağıtılabilir lisanslar (CC0, OFL; CC-BY atıfla). "Yeniden dağıtım yasak"
+  paketler kullanılmaz. Her üçüncü taraf dosya `assets/third_party/` + `assets/LICENSES.md`.
+- **AI ile üretim yok.**
+- Piksel ölçeği: `canvas_items` 1920×1080 kalır (belge metni keskin), sprite'lar ×4 ölçeklenir; tek palet.
 
-## Papers, Please'ten görsel ve sunum dersleri
-1. **Tek iç çözünürlük, sabit piksel ızgarası.** Sahne ve masa aynı piksel ölçeğinde olur.
-2. **Sahne küçük, masa büyük.** Sahne bağlamı ve "kim geldi" bilgisini verir, asıl iş masada yapılır.
-3. **Araç görünümü yükü anlatır.** Siluet ve yük (branda, konteyner, sandık) ilk bakışta ayırt edilir. Bu ileride gizli bir ipucu olarak da kullanılabilir.
-4. **Sınırlı palet (16-32 renk).** Vurgu renkleri yalnız uyarı ve karar geri bildiriminde kullanılır.
-5. **Belge okunabilirliği.** Tek yazı tipi, yüksek kontrast, sabit alan düzeni. Belgeler sahneden büyük ve daha sade çizilir.
-6. **Damga hissi.** 3-4 karelik basma animasyonu, hafif ekran sarsıntısı, kalın bir "thunk" sesi ve kâğıtta kalan iz. GEÇ ile GEÇME farklı renk ve sese sahip olur.
-7. **Ortam anlatımı.** Kuyruktaki araç sayısı, hava durumu ve gün saati, ek arayüz gerektirmeden zaman baskısı hissettirir.
-8. **Özgün kimlik.** PP'nin gri-kırmızı Doğu Bloku havasından uzak durulur. Ülke, renk teması ve damga şekilleri bize ait olur.
+## Araç paketleri
+| Paket | Görünüş / boyut | İçerik | Lisans |
+|---|---|---|---|
+| [Kenney Pixel Vehicle Pack](https://opengameart.org/content/pixel-vehicle-pack) | Açı ve boyut doğrulanamadı | Araba, SUV, pikap, minibüs, kutu kamyon, otobüs… Tır/dorse yok | CC0 |
+| [2D Car Pack (devilsworkshop)](https://devilsworkshop.itch.io/free-2d-car-pack) | Yan, izometrik, üst | 3 araba, 2 pikap, 1 otobüs | CC0 |
+| [Side View Cars (OGA)](https://opengameart.org/content/side-view-cars-game-assets) | Yandan | 4 araç, 3 bina, yol tile | CC0 (arama özeti) |
+| [80s Pixel Cars Pack (jackburton84)](https://jackburton84.itch.io/80s-pixel-cars-pack-retro-vehicle-sprites) | Yandan, 64×32 | 11 araç | Ücretsiz ama **yeniden dağıtım yasak** → kullanılmaz |
+| [Pixel Art Commercial Vehicles (realcreative)](https://realcreative.itch.io/pixel-art-commercial-vehicles-pack) | Muhtemelen yandan | 27 araç, kamyonlar | $2,50, **yeniden dağıtım yasak** → kullanılmaz |
 
-## Godot 4 piksel art ayarları (dokümantasyonla doğrulanacak)
-- `display/window/stretch/mode`: `viewport` (gerçek düşük çözünürlük) ya da `canvas_items` (1920×1080, keskin metin)
-- `display/window/stretch/aspect` = `keep`, `display/window/stretch/scale_mode` = `integer`
-- `rendering/textures/canvas_textures/default_texture_filter` = `Nearest`
-- Pikseli tam konuma oturtmak için 2D snap ayarları
-- `viewport` modunda arayüz de düşük çözünürlükte çizilir. Bu durumda yazılar 8-10 px piksel fontla yazılmalı.
-- Doküman: https://docs.godotengine.org/en/stable/tutorials/rendering/multiple_resolutions.html
+Dorseli tır yandan görünüşte hiçbir pakette bulunamadı. Belge, damga, masa dokusu paketi de yok (ofis paketleri üst
+görünüm oda tileset'i).
 
-## Hazır asset kaynakları
-| Kaynak | İçerik | Lisans |
+## Fontlar
+| Font | Doğrulanan | Lisans |
 |---|---|---|
-| [Kenney Pixel Vehicle Pack](https://kenney.nl/assets/pixel-vehicle-pack) | ~50 araç ve karakter | CC0 (yan görünüş olup olmadığı doğrulanmadı) |
-| [Kenney katalog](https://kenney.nl/assets) | UI, font, ses | Genelde CC0 |
-| [OpenGameArt](https://opengameart.org) | Karışık | Dosyaya göre değişir (CC0 / CC-BY / GPL) |
-| [itch.io vehicles](https://itch.io/game-assets/tag-vehicles) | Çok sayıda araç paketi | Pakete göre değişir |
-| CraftPix | Ücretli ve ücretsiz | Kendi lisansı. Yeniden dağıtım genelde yasak |
+| [Pixelify Sans](https://github.com/google/fonts/blob/main/ofl/pixelifysans/METADATA.pb) | latin-ext alt kümesi var | OFL |
+| [Silkscreen](https://github.com/google/fonts/blob/main/ofl/silkscreen/METADATA.pb) | latin-ext | OFL |
+| [Press Start 2P](https://github.com/google/fonts/blob/main/ofl/pressstart2p/METADATA.pb) | latin-ext | OFL |
+Glyph düzeyinde (ğ ş ı İ ₺) Godot'ta `Font.has_char` ile kontrol edilmeli.
 
-- itch.io'daki ücretli "Pixel Vehicle Pack" ile Kenney'nin CC0 paketini karıştırma.
-- CC-BY lisanslı asset'ler Credits ekranında anılmalı. Hazır asset'ler `assets/third_party/` altında, lisans notuyla birlikte tutulur.
-- Bazı ücretsiz paketlerde "yeniden dağıtım yasak" şartı var. Repo herkese açıksa buna dikkat et.
-
-## Piksel fontlar (Türkçe karakterler mutlaka test edilecek: ğ ş ı İ ç ö ü)
-Kenney Fonts (CC0), Pixelify Sans, Press Start 2P, Silkscreen (SIL OFL).
+## Ses
+| Kaynak | Lisans |
+|---|---|
+| [Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds), [UI Audio](https://kenney.nl/assets/ui-audio) | CC0 |
+| Kenney Impact Sounds (damga "thunk" adayı) | CC0 (resmi sayfa doğrulanamadı) |
+| [jfxr](https://github.com/ttencate/jfxr) | Çıktı serbest |
+| [Freesound](https://freesound.org/help/faq) | Dosya başına değişir; yalnız CC0 filtresi |
 
 ## Çizim araçları
-| Araç | Fiyat | Not |
-|---|---|---|
-| [Pixelorama](https://github.com/orama-interactive/pixelorama) | Ücretsiz, MIT | Katman, animasyon, palet. **Başlangıç için önerilen** |
-| Aseprite | ~20 USD | Sektör standardı |
-| LibreSprite | Ücretsiz, GPL | Eski Aseprite'ın çatalı, bakımı yavaş |
-| Piskel | Ücretsiz, web | Hızlı denemeler için |
+| Araç | Durum |
+|---|---|
+| [Pixelorama](https://github.com/Orama-Interactive/Pixelorama/releases) | v1.2.4 (2026-11), MIT, GitHub/itch.io'da ücretsiz. Yeni başlayan için önerilen |
+| Aseprite | Steam $19,99 |
+| LibreSprite / Piskel | GPLv2 / Apache 2.0 |
+Palet: [Lospec](https://lospec.com/palette-list).
 
-## Yeni başlayan için
-- **Boyutlar (480×270 ölçeğinde):** araba ~48×24, kamyon ~64×32, tır ~96×32, memur ~24×32, belge kartı ~120×80 px
-- **Palet:** [Lospec](https://lospec.com/palette-list) üzerinden 16-32 renklik tek bir palet. Bütün asset'ler aynı paleti kullanır.
-- **Kurallar:** tek ışık yönü, siyah yerine koyu renkli dış hat, sprite başına 3-4 ton, anti-aliasing yok, ölçüler 8'in katı.
-- **Öğrenme kaynakları:** MortMort, Adam C. Younis (YouTube), Pedro Medeiros (saint11), Slynyrd Pixelblog, Lospec tutorials.
+## Isınarlama fiyatları (kaba, tek tek ilanlardan)
+Fiverr $50-400 arası; sanatçı listelerinde tek sprite $20-50, animasyonlu $40-75. Tır/kulübe için tahmini sprite başına $30-150.
 
-## İlk 5 asset
-1. Bir araba (yandan görünüş) ve yol zemini. Önce hazır paketten, sonra kendi çizimimiz.
-2. Kulübe ve bariyer direği (kendimiz).
-3. Belge kartı şablonu ve masa dokusu (kendimiz).
-4. GEÇ / GEÇME damgaları, damga izi (kendimiz) ve damga sesi (Kenney Audio, CC0).
-5. Türkçe karakter destekli piksel font ve memur sprite'ı.
+## Yapay zekâ
+- Salt komuttan üretilen çıktı ABD'de telif korumasız ([Copyright Office](https://copyright.gov/newsnet/2025/1060.html)).
+- Steam: oyuncunun gördüğü AI içeriği mağazada beyan edilir ([PC Gamer](https://www.pcgamer.com/software/ai/steam-updates-ai-disclosure-form-to-specify-that-its-focused-on-ai-generated-content-that-is-consumed-by-players-not-efficiency-tools-used-behind-the-scenes/)).
+- Retro Diffusion ($65+, ticari şart belirsiz), PixelLab (çıktı kullanıcının).
 
-## Belirsiz kalanlar
-- PP'nin gerçek iç çözünürlüğü ve paleti doğrulanmadı.
-- Kenney araçlarının yandan görünüş olup olmadığı doğrulanmadı.
-- Aseprite, CraftPix ve font lisansları ile eğitmen önerileri modelin belleğinden geliyor, güncelliği kontrol edilmeli.
+## Godot ayarı
+[Doküman](https://docs.godotengine.org/en/stable/tutorials/rendering/multiple_resolutions.html) saf piksel art için
+`viewport` + `integer` öneriyor (640×360 iyi taban). Biz metin keskinliği için `canvas_items` 1920×1080'de kalıp
+sprite'ları tam sayı ×4 ölçekliyoruz.
 
-## Kaynaklar
-- https://en.wikipedia.org/wiki/Papers,_Please
-- https://www.gamedeveloper.com/design/designing-the-bleak-genius-of-i-papers-please-i-
-- https://github.com/orama-interactive/pixelorama · https://gamefromscratch.com/pixelorama-pixel-art-tool/
-- https://kenney.nl/assets/pixel-vehicle-pack · https://opengameart.org/content/pixel-vehicle-pack
-- https://itch.io/game-assets/tag-vehicles · https://lospec.com/palette-list
+## Papers, Please'ten görsel dersler (2026-12-09)
+Sahne küçük, masa büyük; araç silueti yükü anlatır; 16-32 renklik palet, vurgu renkleri yalnız geri bildirimde; belgede
+tek font, yüksek kontrast; damga hissi (kısa animasyon, sarsıntı, "thunk"); özgün kimlik (PP'nin gri-kırmızı havasından uzak).
+
+## Doğrulanamayanlar
+Kenney Pixel Vehicle Pack'in açısı/boyutu; fontların glyph düzeyinde Türkçe kapsamı; Side View Cars lisansı; Kenney Impact
+Sounds resmi sayfası; jsfxr lisansı; r/gameDevClassifieds fiyatları; Retro Diffusion / PixelLab güncel lisansları.

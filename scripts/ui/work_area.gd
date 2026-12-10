@@ -78,15 +78,18 @@ func _init() -> void:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = COLOR_BG
 	add_theme_stylebox_override("panel", sb)
+	var table := Art.tiled("ui/table", "Table", Vector2(1920, 620))
+	if table != null:
+		add_child(table)
 
 	# Sol alt: belge tepsisi; sağ alt: İşlem Alanı
-	tray_panel = _zone_panel("TrayPanel", Vector2(6, 6), Vector2(TRAY_WIDTH - 12, 608), COLOR_TRAY)
-	_label_on(tray_panel, "TrayTitle", "BELGE TEPSİSİ", 26, Color(0.85, 0.75, 0.60), Vector2(18, 10))
+	tray_panel = _zone_panel("TrayPanel", Vector2(6, 6), Vector2(TRAY_WIDTH - 12, 608), COLOR_TRAY, "ui/tray")
+	_label_on(tray_panel, "TrayTitle", "BELGE TEPSİSİ", 26, Color(0.85, 0.75, 0.60), Vector2(30, 22))
 	tray_hint = _label_on(tray_panel, "TrayHint", "Dosyalar gelecek", 30, Color(0.85, 0.75, 0.60, 0.45), Vector2(0, 280))
 	tray_hint.size = Vector2(TRAY_WIDTH - 12, 40)
 	tray_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	desk_panel = _zone_panel("DeskPanel", Vector2(TRAY_WIDTH, 6), Vector2(1920 - TRAY_WIDTH - 6, 608), COLOR_DESK)
-	_label_on(desk_panel, "DeskTitle", "İŞLEM ALANI", 26, Color(0.65, 0.85, 0.75), Vector2(18, 10))
+	desk_panel = _zone_panel("DeskPanel", Vector2(TRAY_WIDTH, 6), Vector2(1920 - TRAY_WIDTH - 6, 608), COLOR_DESK, "ui/desk_mat")
+	_label_on(desk_panel, "DeskTitle", "İŞLEM ALANI", 26, Color(0.65, 0.85, 0.75), Vector2(30, 22))
 
 	pass_button = _action_button("GEÇ", COLOR_PASS, Vector2(BUTTON_X, 44), Vector2(BUTTON_W, 100), 46)
 	pass_button.name = "PassButton"
@@ -112,6 +115,7 @@ func _init() -> void:
 	inspect_label = _label("", 24, Color(0.85, 0.9, 1.0), Vector2(690, 522), Vector2(980, 34))
 	inspect_label.name = "InspectLabel"
 	inspect_label.clip_text = true
+	Art.use_value_font(inspect_label, 24)
 
 	message_panel = Panel.new()
 	message_panel.name = "MessagePanel"
@@ -124,7 +128,7 @@ func _init() -> void:
 	message_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	message_label.offset_left = 16
 	message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	message_label.add_theme_font_size_override("font_size", 28)
+	Art.use_value_font(message_label, 28)
 	message_label.clip_text = true
 	message_panel.add_child(message_label)
 
@@ -535,17 +539,20 @@ func _card(node_name: String, title: String, width: float = 460.0) -> DocumentCa
 
 
 ## Tepsi / İşlem Alanı zemin paneli (yalnız görsel; fareyi engellemez).
-func _zone_panel(node_name: String, pos: Vector2, sz: Vector2, color: Color) -> Panel:
+func _zone_panel(node_name: String, pos: Vector2, sz: Vector2, color: Color, art_id: String = "") -> Panel:
 	var p := Panel.new()
 	p.name = node_name
 	p.position = pos
 	p.size = sz
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = color
-	sb.set_border_width_all(3)
-	sb.border_color = color.lightened(0.18)
-	sb.set_corner_radius_all(6)
+	var sb: StyleBox = Art.box(art_id, 16.0) if art_id != "" else null
+	if sb == null:
+		var flat := StyleBoxFlat.new()
+		flat.bg_color = color
+		flat.set_border_width_all(3)
+		flat.border_color = color.lightened(0.18)
+		flat.set_corner_radius_all(6)
+		sb = flat
 	p.add_theme_stylebox_override("panel", sb)
 	add_child(p)
 	return p
@@ -563,6 +570,39 @@ func _label_on(parent: Control, node_name: String, text: String, font_size: int,
 	return l
 
 
+## Düğmeye 9-slice sprite kutularını takar (normal/hover/pressed + devre dışı için gri). Asset yoksa false.
+func _apply_button_art(b: Button, tone: String, with_disabled: bool) -> bool:
+	var boxes := Art.button_boxes(tone)
+	var gray := Art.button_boxes("gray")
+	if boxes.is_empty() or gray.is_empty():
+		return false
+	b.add_theme_stylebox_override("normal", boxes["normal"])
+	b.add_theme_stylebox_override("hover", boxes["hover"])
+	b.add_theme_stylebox_override("pressed", boxes["pressed"])
+	b.add_theme_stylebox_override("focus", boxes["normal"])
+	b.add_theme_stylebox_override("disabled", gray["normal"])
+	b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.45))
+	return true
+
+
+## İNCELE düğmesi (aç/kapa): normal mavi, basılı (açık) kehribar, devre dışı gri.
+func _inspect_button_art(b: Button) -> bool:
+	var blue := Art.button_boxes("blue")
+	var amber := Art.button_boxes("amber")
+	var gray := Art.button_boxes("gray")
+	if blue.is_empty() or amber.is_empty() or gray.is_empty():
+		return false
+	b.add_theme_stylebox_override("normal", blue["normal"])
+	b.add_theme_stylebox_override("hover", blue["hover"])
+	b.add_theme_stylebox_override("pressed", amber["normal"])
+	b.add_theme_stylebox_override("hover_pressed", amber["hover"])
+	b.add_theme_stylebox_override("disabled", gray["normal"])
+	b.add_theme_color_override("font_pressed_color", Color(0.1, 0.1, 0.1))
+	b.add_theme_color_override("font_hover_pressed_color", Color(0.1, 0.1, 0.1))
+	b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.35))
+	return true
+
+
 func _inspect_button() -> Button:
 	var b := Button.new()
 	b.name = "InspectButton"
@@ -570,6 +610,8 @@ func _inspect_button() -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.text = "İNCELE [Space]"
 	b.add_theme_font_size_override("font_size", 24)
+	if _inspect_button_art(b):
+		return b
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = COLOR_INSPECT
@@ -685,7 +727,7 @@ func _build_summary() -> void:
 func _column_label(node_name: String, pos: Vector2, sz: Vector2, font_size: int) -> Label:
 	var l := Label.new()
 	l.name = node_name
-	l.add_theme_font_size_override("font_size", font_size)
+	Art.use_value_font(l, font_size)
 	l.position = pos
 	l.size = sz
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -700,6 +742,8 @@ func _big_button(text: String, font_size: int, min_size: Vector2) -> Button:
 	b.custom_minimum_size = min_size
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.add_theme_font_size_override("font_size", font_size)
+	if _apply_button_art(b, "blue", false):
+		return b
 	for state in ["normal", "hover", "pressed", "focus"]:
 		var rsb := StyleBoxFlat.new()
 		rsb.bg_color = Color(0.25, 0.42, 0.62) if state != "hover" else Color(0.30, 0.50, 0.72)
@@ -728,6 +772,9 @@ func _action_button(text: String, color: Color, pos: Vector2, sz: Vector2, font_
 	b.size = sz
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", font_size)
+	var tone: String = {COLOR_PASS: "green", COLOR_REJECT: "red", COLOR_SCAN: "purple"}.get(color, "")
+	if _apply_button_art(b, tone, true):
+		return b
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = color
 	sb.set_corner_radius_all(10)

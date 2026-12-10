@@ -36,6 +36,8 @@ Komut satırından çalıştırırken `BECKETT_ENABLE=0` ver (açık editördeki
   dosyası `extends "res://tests/base_test.gd"` ile başlar (`class_name` değil, headless'ta bulunmaz).
 - Parse/yükleme kontrolü: `GODOT --headless --path . --import` ve `GODOT --headless --path . --quit-after 120`
 - Ekran görüntüsü: `GODOT --path . --resolution 1920x1080 --write-movie <klasör>/f.png --fixed-fps 10 --quit-after 10`
+- Sprite üretme: `GODOT --headless --path . --script res://tools/sprite_gen/generate.gd` → `assets/generated/*.png`
+  (deterministik). Hazır paket sprite'ını palete eşleme: `tools/sprite_gen/remap.gd` (kullanım dosyanın başında).
 - Build: _henüz yok_
 
 ## Proje Yapısı
@@ -47,6 +49,10 @@ Komut satırından çalıştırırken `BECKETT_ENABLE=0` ver (açık editördeki
   (`VehicleCase`, `RuleChecker`, `CaseGenerator`, `DayState`, `DayRules`, `CareerState`), `scripts/ui/` — arayüz
   (`main`, `BoothGlass`, `WorkArea`, `DocumentDesk`, `DocumentCard`, `InspectOverlay`)
 - `data/days/day_01..07.tres` — günlük kural ilerlemesi ve Gümrük Bülteni metinleri (`DayRules` Resource)
+- `assets/` — `generated/` (üreticiden PNG), `fonts/` (Pixelify Sans başlık/etiket, VT323 değer/sayı, OFL), `third_party/` (hazır paketler,
+  kendi lisansıyla), `palette.png`, `LICENSES.md` (kaynak + lisans). `scripts/ui/art.gd` (`Art`) asset yoksa placeholder'a düşer
+- `tools/sprite_gen/` — koddan piksel art üretici (`generate.gd`, `palette.gd` Endesga 32, `vehicles.gd`, `env_art.gd`,
+  `ui_art.gd`, `remap.gd`)
 - `tests/` — headless testler
 - `.claude/skills/` — üçüncü taraf Godot skill'leri (kaynak/lisans: `.claude/skills/THIRD_PARTY.md`)
 - `notes.md` — oyun tasarım notları

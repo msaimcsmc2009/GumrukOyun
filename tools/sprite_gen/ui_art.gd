@@ -1,0 +1,110 @@
+extends RefCounted
+## Arayüz dokuları: çerçeveler, panolar, belge kâğıdı, tepsi/masa, mühür etiketi, düğmeler, damgalar.
+## 9-slice ve döşeme dokuları ×4 büyütülmüş yazılır (StyleBoxTexture kenarları ölçeklemez); damgalar ×1 yazılır.
+
+const Pal := preload("res://tools/sprite_gen/palette.gd")
+const D := preload("res://tools/sprite_gen/draw.gd")
+
+const S := 4  # PIXEL_SCALE (GameData.PIXEL_SCALE ile aynı)
+
+## Düğme tonları: [dış hat, gölge, ana, vurgu]
+const BUTTON_TONES := {
+	"green": [Pal.TEAL_DARK, Pal.GREEN_DARK, Pal.GREEN, Pal.GREEN_LIGHT],
+	"red": [Pal.BROWN_DARK, Pal.RED_DARK, Pal.RED, Pal.PINK],
+	"blue": [Pal.BLACK, Pal.NAVY, Pal.BLUE_DARK, Pal.BLUE],
+	"purple": [Pal.BLACK, Pal.BROWN_DARK, Pal.PURPLE, Pal.MAGENTA],
+	"amber": [Pal.BROWN_DARK, Pal.BROWN, Pal.AMBER, Pal.YELLOW],
+	"gray": [Pal.BLACK, Pal.NAVY, Pal.SLATE_DARK, Pal.SLATE],
+}
+
+const GLYPHS := {
+	"G": [".###.", "#...#", "#....", "#.###", "#...#", "#...#", ".###."],
+	"E": ["#####", "#....", "#....", "####.", "#....", "#....", "#####"],
+	"C": [".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."],
+	"M": ["#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"],
+}
+
+
+static func generate() -> void:
+	# Çerçeve (pencere + cam), pano, belge kâğıdı, tepsi, masa matı: 16x16 mantıksal, kenar 4 (kâğıt 3)
+	D.save(D.bevel_panel(16, 16, [Pal.BLACK, Pal.BROWN_LIGHT, Pal.BROWN, Pal.BLACK],
+		[Pal.BLACK, Pal.BROWN, Pal.BROWN_DARK, Pal.BLACK], -1, false), "ui/frame_wood", S)
+	D.save(D.bevel_panel(16, 16, [Pal.BLACK, Pal.BROWN_LIGHT, Pal.BROWN, Pal.BLACK],
+		[Pal.BLACK, Pal.BROWN, Pal.BROWN_DARK, Pal.BLACK], Pal.TEAL_DARK), "ui/board", S)
+	D.save(D.bevel_panel(16, 16, [Pal.BROWN_DARK, Pal.CREAM, Pal.CREAM], [Pal.BROWN_DARK, Pal.TAN, Pal.CREAM], Pal.CREAM),
+		"ui/paper", S)
+	D.save(D.bevel_panel(16, 16, [Pal.BLACK, Pal.BROWN_LIGHT, Pal.BROWN, Pal.BLACK],
+		[Pal.BLACK, Pal.BROWN, Pal.BROWN_DARK, Pal.BLACK], Pal.BROWN_DARK), "ui/tray", S)
+	D.save(D.bevel_panel(16, 16, [Pal.BLACK, Pal.GREEN, Pal.GREEN_DARK, Pal.BLACK],
+		[Pal.BLACK, Pal.GREEN_DARK, Pal.GREEN_DARK, Pal.BLACK], Pal.GREEN_DARK), "ui/desk_mat", S)
+	D.save(D.bevel_panel(44, 8, [Pal.BROWN_DARK, Pal.YELLOW], [Pal.BROWN_DARK, Pal.AMBER], Pal.YELLOW), "ui/seal_label", S)
+	D.save(_table(), "ui/table", S)
+	for tone in BUTTON_TONES:
+		for state in ["normal", "hover", "pressed"]:
+			D.save(_button(BUTTON_TONES[tone], state), "ui/btn_%s_%s" % [tone, state], S)
+	D.save(_stamp("pass", false), "ui/stamp_pass")
+	D.save(_stamp("reject", false), "ui/stamp_reject")
+	D.save(_stamp("pass", true), "ui/stamp_pass_ink")
+	D.save(_stamp("reject", true), "ui/stamp_reject_ink")
+
+
+## Ahşap masa döşemesi: iki sıra tahta, 32x16.
+static func _table() -> Image:
+	var img := D.new_img(32, 16)
+	D.rect(img, 0, 0, 32, 16, Pal.BROWN)
+	for i in 40:
+		var x := D.hash2(i, 1, 21, 32)
+		var y := D.hash2(i, 2, 22, 16)
+		D.rect(img, x, y, 3, 1, Pal.BROWN_LIGHT if i % 2 == 0 else Pal.BROWN_DARK)
+	D.hline(img, 0, 7, 32, Pal.BROWN_DARK)
+	D.hline(img, 0, 15, 32, Pal.BROWN_DARK)
+	D.vline(img, 10, 0, 7, Pal.BROWN_DARK)
+	D.vline(img, 24, 8, 7, Pal.BROWN_DARK)
+	D.hline(img, 0, 0, 32, Pal.BROWN_LIGHT)
+	D.hline(img, 0, 8, 32, Pal.BROWN_LIGHT)
+	return img
+
+
+## 3D düğme: tl vurgu, br gölge. state: normal / hover (parlak dış hat) / pressed (içe basık).
+static func _button(t: Array, state: String) -> Image:
+	var outline: int = t[0]
+	var shade: int = t[1]
+	var base: int = t[2]
+	var light: int = t[3]
+	match state:
+		"hover":
+			return D.bevel_panel(16, 16, [light, light, base], [light, shade, shade], base)
+		"pressed":
+			return D.bevel_panel(16, 16, [outline, shade, shade], [outline, base, base], shade)
+		_:
+			return D.bevel_panel(16, 16, [outline, light, base], [outline, shade, shade], base)
+
+
+static func _stamp(kind: String, worn: bool) -> Image:
+	var w := 48
+	var h := 16
+	var img := D.new_img(w, h)
+	var col := Pal.GREEN if kind == "pass" else Pal.RED_DARK
+	var text := "GEC" if kind == "pass" else "GECME"
+	for i in 2:
+		D.rect(img, i, i, w - 2 * i, 1, col)
+		D.rect(img, i, h - 1 - i, w - 2 * i, 1, col)
+		D.rect(img, i, i, 1, h - 2 * i, col)
+		D.rect(img, w - 1 - i, i, 1, h - 2 * i, col)
+	var total := text.length() * 6 - 1
+	var x0 := (w - total) / 2
+	for k in text.length():
+		var gl: Array = GLYPHS[text[k]]
+		for gy in 7:
+			for gx in 5:
+				if gl[gy][gx] == "#":
+					D.px(img, x0 + k * 6 + gx, 4 + gy, col)
+		if text[k] == "C" and k == 2:  # GEÇ: cedilla
+			D.px(img, x0 + k * 6 + 2, 11, col)
+			D.px(img, x0 + k * 6 + 1, 12, col)
+	if worn:
+		for y in h:
+			for x in w:
+				if img.get_pixel(x, y).a > 0.0 and D.hash2(x, y, 31, 100) < 22:
+					D.px(img, x, y, -1)
+	return img

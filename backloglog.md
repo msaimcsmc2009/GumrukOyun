@@ -11,6 +11,20 @@ Kayıt şablonu:
 - **Notlar:** (varsa) önemli kararlar
 -->
 
+## 2026-12-10 — Faz 4a (görsel): piksel art sprite'lar, font, asset altyapısı
+- **Özet:** Kullanıcı kararları: karma yol, sprite'ları Claude koddan üretir, depo herkese açık → yalnız serbest lisans.
+  `tools/sprite_gen/` (Godot headless betiği, deterministik) 38 PNG üretir: araba, kamyon, tır+dorse, gökyüzü/tepe/yol,
+  tartı, ahşap çerçeveler, cam yansıması, pano, belge kâğıdı, tepsi/masa, mühür etiketi, butonlar (9-slice), GEÇ/GEÇME
+  damgaları. Palet Endesga 32, ölçek ×4 (`GameData.PIXEL_SCALE`), `scripts/ui/art.gd` (asset yoksa placeholder'a düşer).
+  Font: başlık/buton Pixelify Sans (OFL); plaka/sayı/tarih/pano değerleri VT323 (OFL, ₺ içerir) — Pixelify'da Z/2, S/8/5
+  karışıyordu (orkestratör kontrolde yakaladı). `assets/LICENSES.md`. 153/153 test. `kodlama-ajani` yaptı.
+- **Değişen dosyalar:** yeni `assets/`, `tools/sprite_gen/`, `scripts/ui/art.gd`, `tests/test_art.gd`; `project.godot`,
+  `scripts/data/game_data.gd`, `scripts/ui/{main,booth_glass,work_area,document_card}.gd`, `CLAUDE.md`/`AGENTS.md`,
+  `references/arastirma-gorsel-ve-asset.md`
+- **Notlar:** Hazır araç paketi kullanılamadı: staj ağı kenney.nl / opengameart.org'u SSL hatasıyla engelledi (sertifika
+  denetimi kapatılmadı); `tools/sprite_gen/remap.gd` ileride paket eklemek için hazır. Damga sprite'ları üretildi ama
+  oyunda kullanılmıyor. Kozmetik: çamlar küçük, "TARTI" kontrastı düşük, bülten/özet panelleri düz renk.
+
 ## 2026-12-10 — İNCELE kilitli başlar, gün sonu özetinden satın alınır
 - **Özet:** Kullanıcı geri bildirimi (ilk günler çok kolay) üzerine İNCELE başlangıçta kilitli. Kilitliyken buton
   "İNCELE (kilitli)", Space çalışmaz, GEÇME işaretsiz verilir (ihlalliye GEÇME doğru, temize GEÇME hata). Gün sonu

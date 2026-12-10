@@ -4,6 +4,7 @@ extends RefCounted
 
 const GAME_DATE := "2026-06-15"  # Oyun içi "bugün" (YYYY-MM-DD)
 const WEIGHT_TOLERANCE := 0.05  # Ağırlık toleransı (%5)
+const PIXEL_SCALE := 4  # sprite çözünürlüğü: mantıksal piksel -> ekran pikseli (1920x1080 üstünde)
 const VEHICLES_PER_DAY := 8
 const DAY_START_MINUTES := 480  # 08:00
 const DAY_END_MINUTES := 1020  # 17:00
@@ -27,6 +28,13 @@ const VEHICLE_TYPES := [
 	{"name": "Kamyon", "min_weight": 2000, "max_weight": 8000, "color": Color(0.80, 0.55, 0.20)},
 	{"name": "Tır", "min_weight": 10000, "max_weight": 25000, "color": Color(0.55, 0.30, 0.60)},
 ]
+
+## Araç türü -> sprite kimliği (Art.tex; assets/generated/<kimlik>.png). Tek eşleme tablosu.
+const VEHICLE_SPRITES := {
+	"Araba": "vehicle/car",
+	"Kamyon": "vehicle/truck",
+	"Tır": "vehicle/trailer_truck",
+}
 
 ## Normal (serbest) yük türleri
 const ALLOWED_CARGO: Array[String] = [

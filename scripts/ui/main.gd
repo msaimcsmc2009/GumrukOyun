@@ -20,14 +20,17 @@ const SCREEN := Vector2(1920, 1080)
 const WINDOW_SIZE := Vector2(672, 460)        # sol üst bölme: pencere (aracın durduğu yer)
 const OUTSIDE_SIZE := Vector2(1920, 460)      # dış görünüm tüm üst şerit: sağ üst cam (BoothGlass) arkası da görünür
 const WORK_Y := 460.0                         # alt satırın üst kenarı
-const FRAME_WIDTH := 10.0                     # pencere çerçevesi kalınlığı
+const FRAME_WIDTH := 16.0                     # pencere çerçevesi kalınlığı (4 mantıksal piksel)
 const GROUND_Y := 392.0                       # platform üst yüzeyi (araç tekerlekleri buraya basar)
-const PLATFORM_HEIGHT := 14.0
+const PLATFORM_HEIGHT := 16.0
 
 const VEHICLE_ARRIVE_SECONDS := 2.5
 const VEHICLE_LEAVE_SECONDS := 1.5            # GEÇME: sola geri dönüş
 const VEHICLE_PASS_SECONDS := 2.5             # GEÇ: camın arkasından sağa geçip çıkış (daha uzun yol)
-const SEAL_LABEL_SIZE := Vector2(176, 30)
+const SEAL_LABEL_SIZE := Vector2(176, 32)
+const SPRITE_SEAL_POS := {  # mühür etiketinin sprite üzerindeki konumu (tür adı -> sol-üst, ekran pikseli)
+	"Araba": Vector2(40, 48), "Kamyon": Vector2(20, 36), "Tır": Vector2(130, 44),
+}
 
 const COLOR_SKY := Color(0.55, 0.70, 0.82)
 const COLOR_HILLS := Color(0.45, 0.58, 0.45)
@@ -43,7 +46,7 @@ var vehicle_visual: Control      # türe göre yeniden kurulan gövde parçalar�
 var vehicle_hit: Control         # scene.vehicle İNCELE hedefi (aracın tamamı)
 var seal_label: Panel            # scene.seal İNCELE hedefi, araçla birlikte hareket eder
 var seal_text: Label
-var scale_platform: ColorRect    # tartı platformu (her gün çizilir; ağırlık kuralı yoksa yalnız zemin gibi durur)
+var scale_platform: Control      # tartı platformu (her gün çizilir; ağırlık kuralı yoksa yalnız zemin gibi durur)
 var scale_platform_label: Label
 var glass: BoothGlass
 var work_area: WorkArea
@@ -221,10 +224,9 @@ func _build_window() -> void:
 	scene_root.clip_contents = true
 	add_child(scene_root)
 
-	var sky := _rect(scene_root, "Sky", Vector2.ZERO, OUTSIDE_SIZE, COLOR_SKY)
-	sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_rect(scene_root, "Hills", Vector2(0, 250), Vector2(OUTSIDE_SIZE.x, 150), COLOR_HILLS)
-	_rect(scene_root, "Road", Vector2(0, GROUND_Y), Vector2(OUTSIDE_SIZE.x, OUTSIDE_SIZE.y - GROUND_Y), COLOR_ROAD)
+	_env_layer("Sky", "env/sky", Vector2.ZERO, OUTSIDE_SIZE, COLOR_SKY)
+	_env_layer("Hills", "env/hills", Vector2(0, 248), Vector2(OUTSIDE_SIZE.x, 144), COLOR_HILLS)
+	_env_layer("Road", "env/road", Vector2(0, GROUND_Y), Vector2(OUTSIDE_SIZE.x, OUTSIDE_SIZE.y - GROUND_Y), COLOR_ROAD)
 	_build_scale()
 	_build_vehicle()
 
@@ -233,12 +235,26 @@ func _build_window() -> void:
 	frame.name = "WindowFrame"
 	frame.size = WINDOW_SIZE
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.draw_center = false
-	sb.set_border_width_all(int(FRAME_WIDTH))
-	sb.border_color = COLOR_FRAME
+	var sb: StyleBox = Art.box("ui/frame_wood", FRAME_WIDTH, false)
+	if sb == null:
+		var flat := StyleBoxFlat.new()
+		flat.draw_center = false
+		flat.set_border_width_all(int(FRAME_WIDTH))
+		flat.border_color = COLOR_FRAME
+		sb = flat
 	frame.add_theme_stylebox_override("panel", sb)
 	add_child(frame)
+
+
+## Dış görünüm katmanı: sprite varsa TextureRect (×4), yoksa düz renkli placeholder.
+func _env_layer(node_name: String, art_id: String, pos: Vector2, sz: Vector2, fallback: Color) -> void:
+	var s := Art.sprite(art_id, node_name)
+	if s == null:
+		_rect(scene_root, node_name, pos, sz, fallback).mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return
+	s.position = pos
+	s.size = sz
+	scene_root.add_child(s)
 
 
 ## Sağ üst cam: dış görünümün üstüne cam tonu, yansıma çizgileri, çerçeve ve bilgi panosu.
@@ -250,12 +266,17 @@ func _build_glass() -> void:
 
 ## Tartı platformu: yolun üstünde, aracın altında. Ağırlık kuralı yokken yalnız zemin gibi durur.
 func _build_scale() -> void:
-	scale_platform = _rect(scene_root, "ScalePlatform", Vector2(14, GROUND_Y), Vector2(WINDOW_SIZE.x - 28, PLATFORM_HEIGHT), COLOR_PLATFORM)
+	scale_platform = Art.sprite("env/scale_platform", "ScalePlatform")
+	if scale_platform != null:
+		scale_platform.position = Vector2((WINDOW_SIZE.x - scale_platform.size.x) / 2.0, GROUND_Y)
+		scene_root.add_child(scale_platform)
+	else:
+		scale_platform = _rect(scene_root, "ScalePlatform", Vector2(14, GROUND_Y), Vector2(WINDOW_SIZE.x - 28, PLATFORM_HEIGHT), COLOR_PLATFORM)
 	scale_platform_label = Label.new()
 	scale_platform_label.name = "ScalePlatformLabel"
 	scale_platform_label.text = "TARTI"
 	scale_platform_label.position = Vector2(20, GROUND_Y + 14)
-	scale_platform_label.add_theme_font_size_override("font_size", 22)
+	Art.use_value_font(scale_platform_label, 22)
 	scale_platform_label.add_theme_color_override("font_color", COLOR_PLATFORM.lightened(0.3))
 	scale_platform_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	scale_platform_label.visible = false
@@ -281,11 +302,14 @@ func _build_vehicle() -> void:
 	seal_label.name = "SealLabel"
 	seal_label.size = SEAL_LABEL_SIZE
 	seal_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.95, 0.80, 0.20)
-	sb.set_border_width_all(2)
-	sb.border_color = Color(0.35, 0.25, 0.05)
-	sb.set_corner_radius_all(4)
+	var sb: StyleBox = Art.box("ui/seal_label", 8.0)
+	if sb == null:
+		var flat := StyleBoxFlat.new()
+		flat.bg_color = Color(0.95, 0.80, 0.20)
+		flat.set_border_width_all(2)
+		flat.border_color = Color(0.35, 0.25, 0.05)
+		flat.set_corner_radius_all(4)
+		sb = flat
 	seal_label.add_theme_stylebox_override("panel", sb)
 	vehicle.add_child(seal_label)
 	seal_text = Label.new()
@@ -293,7 +317,7 @@ func _build_vehicle() -> void:
 	seal_text.set_anchors_preset(Control.PRESET_FULL_RECT)
 	seal_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	seal_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	seal_text.add_theme_font_size_override("font_size", 19)
+	Art.use_value_font(seal_text, 19)
 	seal_text.add_theme_color_override("font_color", Color(0.15, 0.10, 0.02))
 	seal_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	seal_label.add_child(seal_text)
@@ -326,7 +350,7 @@ func _apply_vehicle(c: VehicleCase) -> void:
 	seal_text.text = "MÜHÜR %s" % c.seal_number
 
 
-## Araba / Kamyon / Tır siluetlerini placeholder dikdörtgenlerle kurar.
+## Araba / Kamyon / Tır: sprite varsa onu, yoksa placeholder dikdörtgenleri kurar.
 func _layout_vehicle(type_name: String, color: Color) -> void:
 	for ch in vehicle_visual.get_children():
 		vehicle_visual.remove_child(ch)
@@ -335,7 +359,15 @@ func _layout_vehicle(type_name: String, color: Color) -> void:
 	var dark := color.darkened(0.30)
 	var seal_pos := Vector2.ZERO
 	var sz := Vector2.ZERO
+	var spr := Art.sprite(GameData.VEHICLE_SPRITES.get(type_name, GameData.VEHICLE_SPRITES["Araba"]), "Sprite")
+	if spr != null:
+		v.add_child(spr)
+		sz = spr.size
+		seal_pos = SPRITE_SEAL_POS.get(type_name, SPRITE_SEAL_POS["Araba"])
+		type_name = ""
 	match type_name:
+		"":
+			pass
 		"Kamyon":
 			sz = Vector2(440, 170)
 			var r := 26.0
