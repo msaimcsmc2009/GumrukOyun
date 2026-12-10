@@ -29,6 +29,19 @@ Kayıt şablonu:
 - **İlgili dosyalar:** `assets/`, `tools/sprite_gen/`, `scripts/ui/*`, `scripts/data/game_data.gd`, `tests/`
 - **Notlar:** Kapsam dışı: kayıt/yükleme, ana menü + Credits.
 
+## Oyun adı ve piksel logo (beklemede)
+- **Başlangıç:** 2026-12-10
+- **Amaç:** Oyuna İngilizce bir ad bulmak, sonra ada uygun piksel logo yapmak. Kullanıcı "şimdilik bırakalım" dedi.
+- **Yapılanlar:** Elenenler: Türkçe adlar (GEÇME!, Mühür, Son Kapı, Bariyer...), Nothing to Declare ve Borderline (aynı
+  adda oyun var; kural: var olan bir oyunun adı alınamaz), Clearance, Lane 7, Weighbridge, Border Shift, Manifest, Stamped,
+  Hold the Line, Last Gate, Fine Print (kullanıcı beğenmedi). Son öneriler (yorum gelmedi): Stampline, Lanekeeper,
+  Waybill, Haulpass, Sealcheck, Five Percent. Kimlik taslağı: tek şeritli kulübede gümrük memuru, "kapıdaki son göz",
+  ciddi ama abartısız ton, Türk gümrüğü havası, gerçek yer/siyaset yok.
+- **Kalanlar:** Kullanıcı dönünce yeni ad önerileri → seçilen adı Steam/itch.io'da kontrol et → logo fikirleri
+  (damga, bariyer, tabela; Endesga 32 paleti) → kullanıcı onayıyla oluştur.
+- **İlgili dosyalar:** —
+- **Notlar:** Kullanıcı çoktan seçmeli soru diyaloglarını reddetti; düz metinle öner. Henüz hiçbir şey oluşturma.
+
 ## İleride: sürücü ve belge uzatan el
 - **Başlangıç:** 2026-12-10
 - **Amaç:** Kullanıcı yakın plan araçta şimdilik sürücü istemedi, "ileride düşünebiliriz" dedi: camda sürücü ve
