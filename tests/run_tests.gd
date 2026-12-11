@@ -7,6 +7,9 @@ extends SceneTree
 func _initialize() -> void:
 	# Bir kare bekle: UI testleri sahneyi ağaca ekler, _ready çağrıları ancak ağaç hazır olunca çalışır
 	await process_frame
+	# Testler gerçek kayda (user://save.cfg) dokunmaz; her test temiz (kayıtsız) başlar
+	var save_system = load("res://scripts/logic/save_system.gd")
+	save_system.save_path = "user://test_save.cfg"
 	var files: Array[String] = []
 	var dir := DirAccess.open("res://tests")
 	if dir == null:
@@ -42,6 +45,7 @@ func _initialize() -> void:
 			total += 1
 			print("  FAIL (test metodu yok / script yüklenemedi)")
 		for mname in methods:
+			save_system.delete()
 			var inst = script.new()
 			inst.current_test = "%s::%s" % [f, mname]
 			inst.call(mname)
@@ -57,6 +61,7 @@ func _initialize() -> void:
 					all_failures.append(msg)
 					print("       " + msg)
 
+	save_system.delete()
 	print("")
 	print("==== ÖZET: %d test, %d geçti, %d kaldı (%d assert) ====" % [total, passed, total - passed, asserts])
 	for n in failed_names:

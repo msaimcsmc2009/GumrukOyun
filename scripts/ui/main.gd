@@ -74,7 +74,11 @@ func _ready() -> void:
 	_build_yard()
 	_build_work_area()
 	_build_counter()
-	career.new_game()
+	var loaded := SaveSystem.load_career()
+	if loaded != null:
+		career = loaded  # kayıt varsa kaldığı günden devam (ana menü gelince "Devam Et"e taşınır)
+	else:
+		career.new_game()
 	_start_day()
 
 
@@ -97,6 +101,7 @@ func _on_continue_requested() -> void:
 		career.new_game()
 	else:
 		career.next_day()
+	SaveSystem.save(career)
 	_start_day()
 
 
@@ -232,6 +237,7 @@ func _show_summary() -> void:
 	vehicle.visible = false
 	yard.clear_vehicles()
 	_day_report = career.end_day(day)
+	SaveSystem.save_after_day(career)  # bitişte siler, yoksa sıradaki günü yazar
 	Sfx.play("bell")
 	if _day_report["game_over"] or _day_report["completed"]:
 		work_area.show_end(_day_report)
@@ -253,6 +259,7 @@ func _on_buy_inspect() -> void:
 	if _day_report.is_empty() or not career.buy_inspect():
 		return
 	_day_report["money"] = career.money
+	SaveSystem.save_after_day(career)
 	work_area.set_inspect_unlocked(true)
 	work_area.show_summary(day, _day_report, true)
 

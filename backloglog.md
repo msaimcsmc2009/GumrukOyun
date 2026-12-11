@@ -11,6 +11,19 @@ Kayıt şablonu:
 - **Notlar:** (varsa) önemli kararlar
 -->
 
+## 2026-12-11 — Kayıt/yükleme sistemi (Faz 4)
+- **Özet:** Kariyer `user://save.cfg`'ye kaydediliyor (ConfigFile, `[career]`, `version=1`). Kayıt yalnız gün
+  aralarında yazılır ve her zaman "oynanacak sıradaki gün"ü tutar: gün sonu özetinde ve İNCELE alımında
+  `save_after_day`, sonraki güne geçişte `save`. Gün ortası kaydedilmez. Özette çıkıp aynı günü tekrar oynamak
+  mümkün değil. İflas ya da 7. gün tamamlanınca kayıt silinir. Açılışta kayıt varsa oyun kaldığı günden devam
+  eder (ana menü henüz yok; gelince "Devam Et"e taşınacak). Yazma atomik (önce `.tmp`, sonra taşıma). Bozuk,
+  eksik ya da gelecek sürüm kayıtta oyun çökmez, yeni oyun başlar. test-ajani bağımsız doğruladı (+14 senaryo testi).
+  Sonuç: 234/234 test geçti.
+- **Değişen dosyalar:** `scripts/logic/save_system.gd` (yeni), `scripts/logic/career_state.gd` (`to_dict`/`from_dict`),
+  `scripts/ui/main.gd`, `tests/run_tests.gd` (testler `user://test_save.cfg` kullanır, her testten önce siler),
+  `tests/test_save_system.gd`, `tests/test_save_scenarios.gd` (yeni), `tests/test_inspect_unlock.gd`, `plan.md`, `CLAUDE.md`/`AGENTS.md`
+- **Notlar:** Bilinen sınır: `delete()` başarısız olursa (kilitli dosya) hata yutulur. Kalan: ana menü + Credits.
+
 ## 2026-12-10 — Günün özeti Obsidian'a aktarıldı, geçici dosya silindi
 - **Özet:** `beyineeklenecekler.md` ev bilgisayarında Obsidian kasasına (`C:\Notlar\Beynim`) aktarıldı:
   `🏰 300-Projects/GümrükOyun/2026-12-10 Çalışma Günü.md` oluşturuldu, `2026-12-10` günlük notu ve proje notu

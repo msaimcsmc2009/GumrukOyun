@@ -127,7 +127,7 @@ Amaç: mevcut mantıkla tek günlük oynanabilir döngü, yeni ekran yerleşimin
   koddan üretiliyor (`tools/sprite_gen/`, Endesga 32, ×4). Ekran PP ana ekranının aydınlık uyarlaması: üstte kuşbakışı
   gümrük sahası, sol altta gişe + tezgâh + cihaz şeridi, sağ altta masa (ayrıntı `notes.md`).
 - Basit sesler (damga, araç, uyarı) — koddan sentez (`tools/sfx_gen/`, 2026-12-10'da başlandı). Müzik yok/minimal.
-- Kayıt/yükleme (gün no + para), ana menü + Credits.
+- Kayıt/yükleme **yapıldı (2026-12-11):** `SaveSystem`, `user://save.cfg`. Kalan: ana menü ("Devam Et / Yeni Oyun") + Credits.
 - Bekleyen kullanıcı kararları (`backlog.md`): oyunun İngilizce adı + piksel logo, İNCELE fiyatı, sürücü/el fikri.
 
 ---

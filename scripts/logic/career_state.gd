@@ -25,6 +25,40 @@ func new_game() -> void:
 	inspect_bought_day = 0
 
 
+## Kayıt için düz sözlük (SaveSystem yazar). Alan eklersen from_dict'e de ekle.
+func to_dict() -> Dictionary:
+	return {
+		"day_number": day_number, "money": money, "consecutive_negative_days": consecutive_negative_days,
+		"game_over": game_over, "completed": completed, "total_correct": total_correct,
+		"total_wrong": total_wrong, "inspect_unlocked": inspect_unlocked, "inspect_bought_day": inspect_bought_day,
+	}
+
+
+## Sözlükten kurar; eksik/yanlış tipli alan varsayılan değerinde kalır, gün no 1..LAST_DAY'e sıkıştırılır.
+static func from_dict(d: Dictionary) -> CareerState:
+	var c := CareerState.new()
+	c.day_number = clampi(_int(d, "day_number", 1), 1, GameData.LAST_DAY)
+	c.money = _int(d, "money", 0)
+	c.consecutive_negative_days = maxi(0, _int(d, "consecutive_negative_days", 0))
+	c.game_over = _bool(d, "game_over")
+	c.completed = _bool(d, "completed")
+	c.total_correct = maxi(0, _int(d, "total_correct", 0))
+	c.total_wrong = maxi(0, _int(d, "total_wrong", 0))
+	c.inspect_unlocked = _bool(d, "inspect_unlocked")
+	c.inspect_bought_day = maxi(0, _int(d, "inspect_bought_day", 0))
+	return c
+
+
+static func _int(d: Dictionary, key: String, fallback: int) -> int:
+	var v = d.get(key, fallback)
+	return int(v) if (v is int or v is float) else fallback
+
+
+static func _bool(d: Dictionary, key: String) -> bool:
+	var v = d.get(key, false)
+	return v if v is bool else false
+
+
 ## O günün tarihi: GAME_DATE + (gün - 1).
 func today_string() -> String:
 	return GameData.add_days(GameData.GAME_DATE, day_number - 1)

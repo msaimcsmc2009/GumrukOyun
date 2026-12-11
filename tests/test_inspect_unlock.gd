@@ -5,6 +5,7 @@ const MAIN_SCENE := "res://scenes/main.tscn"
 
 
 func _new_main() -> Control:
+	load("res://scripts/logic/save_system.gd").delete()  # önceki main'in gün sonu kaydı yeni oyunu etkilemesin
 	var main: Control = load(MAIN_SCENE).instantiate()
 	(Engine.get_main_loop() as SceneTree).root.add_child(main)
 	return main
