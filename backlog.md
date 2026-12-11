@@ -27,6 +27,9 @@ Kayıt şablonu:
   (damga, bariyer, tabela; Endesga 32 paleti) → kullanıcı onayıyla oluştur.
 - **İlgili dosyalar:** —
 - **Notlar:** Kullanıcı çoktan seçmeli soru diyaloglarını reddetti; düz metinle öner. Henüz hiçbir şey oluşturma.
+  **Ad seçilince kullanıcıya hatırlat:** kayıt klasörü adını sabitle (`custom_user_dir_name`, ayrıntı `notes.md` →
+  "Kayıt Sistemi").
+
 
 ## İleride: sürücü ve belge uzatan el
 - **Başlangıç:** 2026-12-10

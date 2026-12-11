@@ -74,28 +74,28 @@ istenirse değişir.
 - **Ekran yerleşimi (2026-12-10, son hâl; kullanıcının verdiği Papers, Please ana ekranı referansının aydınlık
   uyarlaması, karanlık hava yok; önceki 2×2 çizimlerin yerine geçer):** 1920×1080, sprite'lar ×4.
   - **Üst şerit (y 0-320, tam genişlik): kuşbakışı gümrük sahası** (`scripts/ui/yard_view.gd`). Solda bekleyen araç
-    kuyruğu (en fazla 5, günün kalan araçları), kulübemizin çatısı (sol sütunun üstü), DUR çizgisi, bariyer ve şerit
-    lambası; giriş ve dönüş şeritleri; bina çatıları, bayraklar, park yeri, ağaçlar, yola boyalı "GÜMRÜK". Araç DUR
-    çizgisinde durur. **GEÇ: bariyer kalkar, araç sağa çıkar. GEÇME: araç dönüş şeridine geçip sola döner.**
+	kuyruğu (en fazla 5, günün kalan araçları), kulübemizin çatısı (sol sütunun üstü), DUR çizgisi, bariyer ve şerit
+	lambası; giriş ve dönüş şeritleri; bina çatıları, bayraklar, park yeri, ağaçlar, yola boyalı "GÜMRÜK". Araç DUR
+	çizgisinde durur. **GEÇ: bariyer kalkar, araç sağa çıkar. GEÇME: araç dönüş şeridine geçip sola döner.**
   - **Sol alt (x 0-608): gişe.** Pencere (y 320-760): camın arkasında yanaşmış aracın yakın planı (sürücü yok; mühür
-    etiketi ve araç gövdesi İNCELE hedefi; ağırlık günlerinde zeminde TARTI). Belge yuvası (y 760-840). Tezgâh: araç
-    durunca kapalı belgeler yuvadan kayarak gelir. En altta cihaz şeridi (`scripts/ui/device_strip.gd`): tarih+saat,
-    gün/araç, para/hata/uyarı dijital ekranları.
+	etiketi ve araç gövdesi İNCELE hedefi; ağırlık günlerinde zeminde TARTI). Belge yuvası (y 760-840). Tezgâh: araç
+	durunca kapalı belgeler yuvadan kayarak gelir. En altta cihaz şeridi (`scripts/ui/device_strip.gd`): tarih+saat,
+	gün/araç, para/hata/uyarı dijital ekranları.
   - **Sağ alt (x 608-1920, y 320-1080): masa = İşlem Alanı.** Oyuncu belgeleri **fareyle sürükleyerek** tezgâhtan
-    masaya taşır; orada açık/tam boy görünür, serbestçe yerleşir, üst üste binebilir, tıklanan öne gelir. Geri
-    tezgâha da sürüklenebilir (dönen belgenin alanları İNCELE hedefi olmaktan çıkar, bağlı işaretler silinir).
-    **İNCELE yalnızca masadaki belgelerin alanlarıyla çalışır** (pencerede araç gövdesi ve mühür etiketi ilgili
-    kurallarda hedef kalır). GEÇ / GEÇME / İNCELE / TARA masanın sağ kenarında. Bülten, gün sonu özeti ve oyun sonu
-    panelleri masa bölgesinde. Kod: `scripts/ui/document_desk.gd`, `document_card.gd`, `work_area.gd`.
+	masaya taşır; orada açık/tam boy görünür, serbestçe yerleşir, üst üste binebilir, tıklanan öne gelir. Geri
+	tezgâha da sürüklenebilir (dönen belgenin alanları İNCELE hedefi olmaktan çıkar, bağlı işaretler silinir).
+	**İNCELE yalnızca masadaki belgelerin alanlarıyla çalışır** (pencerede araç gövdesi ve mühür etiketi ilgili
+	kurallarda hedef kalır). GEÇ / GEÇME / İNCELE / TARA masanın sağ kenarında. Bülten, gün sonu özeti ve oyun sonu
+	panelleri masa bölgesinde. Kod: `scripts/ui/document_desk.gd`, `document_card.gd`, `work_area.gd`.
   - **Tartı = "Tartı Fişi" belgesi (kullanıcı kararı).** Ağırlık kuralı aktif günlerde (4. gün ve sonrası) eski tartı
-    göstergesi yoktur; tartı bir belge üretir: plaka, tartılan (gerçek) ağırlık, tarih, saat. Fiş de tepsiye gelir,
-    İşlem Alanı'na taşınır ve Konşimento'daki beyan ağırlığıyla İNCELE ile bağlanır (tolerans: tam %5 sapma ihlal
-    değil). Ağırlık kuralı kapalı günlerde fiş gelmez. (`RuleChecker.FIELD_SLIP_WEIGHT` = eski `scene.scale` kimliği.)
+	göstergesi yoktur; tartı bir belge üretir: plaka, tartılan (gerçek) ağırlık, tarih, saat. Fiş de tepsiye gelir,
+	İşlem Alanı'na taşınır ve Konşimento'daki beyan ağırlığıyla İNCELE ile bağlanır (tolerans: tam %5 sapma ihlal
+	değil). Ağırlık kuralı kapalı günlerde fiş gelmez. (`RuleChecker.FIELD_SLIP_WEIGHT` = eski `scene.scale` kimliği.)
   - Çizimde olmayan büyük öğe eklenmez; görseller placeholder, her parça ayrı node.
 - **Tek kontrol: plaka (kullanıcı kararı, 2026-12-09).** MVP'de yalnızca plaka kontrol edilir.
   - **Belgeler (İşlem Alanı'nda kart):** **Giriş İzni** (sürücü adı, plaka) ve **Konşimento** (plaka).
   - Oyuncu iki belgedeki plakayı karşılaştırır: aynıysa **GEÇ**, farklıysa **GEÇME**. Aracın üstünde plaka
-    gösterilmez; karşılaştırma yalnızca iki belge arasındadır.
+	gösterilmez; karşılaştırma yalnızca iki belge arasındadır.
   - Araçların ~%50'si temiz, kalanında iki belgedeki plaka farklı.
 - **MVP'den çıkarılanlar (kodda duruyor, kapalı):** X-Ray tarama, tartı/ağırlık toleransı, izin son geçerlilik
   tarihi, yasaklı yük. Mantıkları ve testleri `scripts/logic/` + `tests/` içinde korunur; `plan.md` Faz 3'te
@@ -134,3 +134,13 @@ Kullanıcı: kaşe yalnız görüntü olmasın, oyuncudan iş istesin; PP'den ç
 
 GEÇ alan kamyon/tıra doğru seri plombayı yük kapısına takma mekaniği denendi (commit `59bf55c`), kullanıcı oynadıktan
 sonra "eklediğin gibi kaldır" dedi → revert edildi. Kullanıcı tekrar istemedikçe önerme.
+
+## Kayıt Sistemi (2026-12-11)
+
+- Kariyer `user://save.cfg`'de tutulur (`scripts/logic/save_system.gd`). Her cihazın kendi kaydı olur; kayıtlar
+  cihazlar arasında taşınmaz. Taşımak gerekirse: elle kopyalama ya da (Steam'e çıkarsa) Steam Cloud.
+- ⚠️ **Oyunun adı kesinleşince kullanıcıya hatırlat:** Kayıt klasörünün adı `project.godot` →
+  `application/config/name`'den gelir (şu an "GümrükOyun"). Ad değişirse oyuncuların kayıt klasörü de değişir ve
+  eski kayıtlar görünmez olur. Ad seçilince ve **ilk dışa aktarımdan (export) önce**
+  `application/config/use_custom_user_dir=true` + `application/config/custom_user_dir_name="<sabit klasör adı>"`
+  ile klasör adını sabitle. Böylece oyunun görünen adı sonradan değişse bile kayıt yeri değişmez.
