@@ -17,6 +17,7 @@ extends Control
 ## Tartı artık sahnede gösterge değil: ağırlık kuralı olan günlerde "Tartı Fişi" belgesi olarak tepsiye gelir.
 
 const SCREEN := Vector2(1920, 1080)
+const MENU_SCENE := "res://scenes/menu.tscn"
 const WINDOW_SIZE := Vector2(608, 440)        # sol alt bölme: kulübe penceresi (aracın durduğu yer)
 const WINDOW_POS := Vector2(0, 320)           # penceranin ekran konumu (üst saha şeridinin altı)
 const WORK_Y := 320.0                         # alt bölgenin (pencere + masa) üst kenarı
@@ -66,24 +67,32 @@ var _leaving := false  # karar sonrası araç çıkış animasyonunda
 var _shift_active := false  # bülten kapandı, mesai sürüyor (saat akar)
 var _summary_shown := false
 var _stop_x := 0.0
+var pause_menu: PauseMenu
+var change_scenes := true  # kapalıyken (testler) Ana Menü sahne geçişi yapılmaz, yalnız `menu_requested` gider
+
+signal menu_requested
 
 
 func _ready() -> void:
-	add_child(Sfx.new())
+	var sfx := Sfx.new()
+	sfx.process_mode = Node.PROCESS_MODE_ALWAYS  # duraklatma menüsünde tık sesi çalsın
+	add_child(sfx)
 	_build_window()
 	_build_yard()
 	_build_work_area()
 	_build_counter()
+	_build_pause_menu()
 	var loaded := SaveSystem.load_career()
 	if loaded != null:
-		career = loaded  # kayıt varsa kaldığı günden devam (ana menü gelince "Devam Et"e taşınır)
+		career = loaded  # kayıt varsa kaldığı günden devam (menüdeki "Yeni Oyun" kaydı önceden siler)
 	else:
 		career.new_game()
+		SaveSystem.save(career)  # 1. gün ortasında çıkan oyuncu da "Devam Et" görsün (gün baştan başlar)
 	_start_day()
 
 
 func _process(delta: float) -> void:
-	if day == null or not _shift_active:
+	if day == null or not _shift_active or get_tree().paused:
 		return
 	if day.is_finished():
 		if not _leaving:
@@ -516,6 +525,7 @@ func _build_work_area() -> void:
 	work_area.restart_requested.connect(_on_continue_requested)
 	work_area.shift_started.connect(_on_shift_started)
 	work_area.buy_inspect_requested.connect(_on_buy_inspect)
+	work_area.menu_requested.connect(_go_to_menu)
 	add_child(work_area)
 
 
@@ -545,3 +555,37 @@ func _circle(parent: Node, node_name: String, center: Vector2, radius: float, co
 	p.add_theme_stylebox_override("panel", sb)
 	parent.add_child(p)
 	return p
+
+
+# ---------------------------------------------------------------- Duraklatma / Ana Menü
+
+## Esc duraklatma menüsü her ekranda çalışır (bülten, özet, oyun sonu dahil): oyun düğümleri durur, saat akmaz.
+func _build_pause_menu() -> void:
+	pause_menu = PauseMenu.new()
+	pause_menu.opened.connect(_on_pause_opened)
+	pause_menu.main_menu_requested.connect(_go_to_menu)
+	add_child(pause_menu)  # en son eklenir: her şeyin üstünde
+
+
+func _on_pause_opened() -> void:
+	work_area.cancel_drags()
+	pause_menu.warning_text = _pause_warning()
+
+
+## Ana Menü uyarısı: kayıt hep "oynanacak sıradaki gün"ü tuttuğu için duruma göre ne olacağını söyler.
+func _pause_warning() -> String:
+	if career.game_over or career.completed:
+		return "Oyun bitti; kayıt yok. Ana menüye dönülsün mü?"
+	if _summary_shown:
+		return "Gün kaydedildi. Devam Et ile sıradaki günden sürersin."
+	if _shift_active and day != null and not day.is_finished():
+		return "Bugünkü ilerleme kaydedilmez. Devam Et ile gün baştan başlar."
+	return "Mesai başlamadı, bir şey kaybetmezsin. Devam Et ile bu günden başlarsın."
+
+
+## Ana menüye döner (duraklatma menüsü ya da oyun sonu ekranından).
+func _go_to_menu() -> void:
+	get_tree().paused = false
+	menu_requested.emit()
+	if change_scenes:
+		get_tree().change_scene_to_file(MENU_SCENE)

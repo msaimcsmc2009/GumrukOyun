@@ -133,3 +133,23 @@ func test_main_summary_and_continue_save() -> void:
 	m._on_continue_requested()
 	assert_eq(SS.load_career().day_number, 2)
 	m.free()
+
+
+func test_main_new_game_saves_day_one() -> void:
+	var m := _main()
+	var saved: CareerState = SS.load_career()
+	assert_ne(saved, null, "yeni oyun hemen 1. günü kaydeder (gün ortası çıkışta Devam Et görünsün)")
+	assert_eq(saved.day_number, 1)
+	assert_eq(saved.money, 0)
+	m.free()
+
+
+func test_main_pause_warning_matches_state() -> void:
+	var m := _main()
+	assert_true(m._pause_warning().contains("Mesai başlamadı"), "bülten: " + m._pause_warning())
+	m.work_area.bulletin_button.pressed.emit()
+	assert_true(m._pause_warning().contains("gün baştan başlar"), "mesai: " + m._pause_warning())
+	m.day.tick(99999.0)
+	m._show_summary()
+	assert_true(m._pause_warning().contains("sıradaki gün"), "özet: " + m._pause_warning())
+	m.free()

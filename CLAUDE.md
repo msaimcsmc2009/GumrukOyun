@@ -46,11 +46,12 @@ Komut satırından çalıştırırken `BECKETT_ENABLE=0` ver (açık editördeki
 
 - `project.godot` — Godot proje dosyası
 - `addons/beckett/` — Godot MCP eklentisi (üçüncü taraf kod, elle düzenlenmez)
-- `scenes/main.tscn` — ana sahne (UI `scripts/ui/main.gd` içinde koddan kurulur)
+- `scenes/menu.tscn` — açılış sahnesi (`run/main_scene`): ana menü + Krediler + "Yeni Oyun" onayı (`scripts/ui/main_menu.gd`)
+- `scenes/main.tscn` — oyun sahnesi (UI `scripts/ui/main.gd` içinde koddan kurulur; Esc = `PauseMenu` duraklatma)
 - `scripts/data/` — sabit veriler (`GameData`), `scripts/logic/` — sahneden bağımsız oyun mantığı
   (`VehicleCase`, `RuleChecker`, `CaseGenerator`, `DayState`, `DayRules`, `CareerState`, `StampRules` = hangi belgeye kaşe, `SaveSystem` = `user://save.cfg` kariyer kaydı; yalnız gün aralarında
   yazılır, hep "sıradaki gün"ü tutar, oyun bitince silinir; testlerde yol `user://test_save.cfg`), `scripts/ui/` — arayüz
-  (`main`, `DeviceStrip`, `WorkArea`, `DocumentDesk`, `DocumentCard`, `StampTool` = masadaki sürüklenen kaşe, `InspectOverlay`, `YardView`, `Art`)
+  (`main`, `DeviceStrip`, `WorkArea`, `DocumentDesk`, `DocumentCard`, `StampTool` = masadaki sürüklenen kaşe, `InspectOverlay`, `YardView`, `Art`, `MainMenu`, `PauseMenu`, `MenuUi` = menülerin ortak düğme/panel parçaları)
 - `data/days/day_01..07.tres` — günlük kural ilerlemesi ve Gümrük Bülteni metinleri (`DayRules` Resource)
 - `assets/` — `generated/` (üreticiden PNG), `fonts/` (Pixelify Sans başlık/etiket, VT323 değer/sayı, OFL), `third_party/` (hazır paketler,
   kendi lisansıyla), `palette.png`, `LICENSES.md` (kaynak + lisans). `scripts/ui/art.gd` (`Art`) asset yoksa placeholder'a düşer

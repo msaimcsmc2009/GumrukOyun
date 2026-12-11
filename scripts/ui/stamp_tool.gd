@@ -112,6 +112,15 @@ func end_drag() -> void:
 	return_home()
 
 
+## Sürüklemeyi karar vermeden bırakır (duraklatma): `released` gitmez, kaşe yerine döner.
+func cancel_drag() -> void:
+	if not dragging:
+		return
+	dragging = false
+	scale = Vector2.ONE
+	return_home()
+
+
 func return_home() -> void:
 	_kill_tween()
 	_tween = create_tween()

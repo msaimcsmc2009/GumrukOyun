@@ -2,6 +2,9 @@ class_name GameData
 extends RefCounted
 ## Oyunun sabit verileri: araç türleri, yük türleri, yasaklı listeler, isimler, plaka/tarih yardımcıları.
 
+const GAME_TITLE := "GümrükOyun"  # geçici ad; ana menü, krediler ve pencere başlığı buradan okur
+const GAME_SUBTITLE := "Sınır Kapısı Gümrük Memuru"
+const AUTHOR := "Muhammed Saim Çeşmeci"
 const GAME_DATE := "2026-06-15"  # Oyun içi "bugün" (YYYY-MM-DD)
 const WEIGHT_TOLERANCE := 0.05  # Ağırlık toleransı (%5)
 const PIXEL_SCALE := 4  # sprite çözünürlüğü: mantıksal piksel -> ekran pikseli (1920x1080 üstünde)

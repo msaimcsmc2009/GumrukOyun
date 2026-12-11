@@ -194,6 +194,15 @@ func _clamp_to_docs(card: DocumentCard, pos: Vector2) -> Vector2:
 
 # ---------------------------------------------------------------- Sürükleme
 
+## Yarım kalmış sürüklemeyi bırakır (duraklatma): kart olduğu yerde kalır, yerleşim düzelir.
+func cancel_drag() -> void:
+	if _drag_card == null:
+		return
+	var card := _drag_card
+	card.cancel_drag()
+	end_drag(card)
+
+
 ## Fare kartı tuttu (mouse_global: ekran koordinatı). Kart öne gelir.
 func begin_drag(card: DocumentCard, mouse_global: Vector2) -> void:
 	_kill_tween(card)

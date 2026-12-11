@@ -19,6 +19,7 @@ signal decision_made(pass_it: bool, marked_reason: String)
 signal restart_requested
 signal shift_started  # Gümrük Bülteni'ndeki "Mesaiye başla"
 signal buy_inspect_requested  # gün sonu özetindeki "İNCELE satın al"
+signal menu_requested  # oyun sonu ekranındaki "Ana Menü"
 signal procedure_error(doc_kind: String)  # gerekmeyen belgeye kaşe basıldı (usul hatası; ceza main/DayState'te)
 
 const COLOR_BG := Color(0.20, 0.22, 0.24)
@@ -74,6 +75,7 @@ var end_overlay: Panel
 var end_title: Label
 var end_body: Label
 var end_button: Button
+var end_menu_button: Button
 
 var _stamps_enabled := false
 var _rules: Array = []
@@ -565,6 +567,13 @@ func is_end_visible() -> bool:
 	return end_overlay.visible
 
 
+## Duraklatma: yarım kalan sürüklemeleri (kaşe, belge) karar vermeden bırakır.
+func cancel_drags() -> void:
+	pass_stamp.cancel_drag()
+	reject_stamp.cancel_drag()
+	desk.cancel_drag()
+
+
 # ---------------------------------------------------------------- Kaşe (karar)
 
 func _reset_stamp_session() -> void:
@@ -852,7 +861,18 @@ func _build_end() -> void:
 	end_button.pressed.connect(func() -> void:
 		Sfx.play("click")
 		restart_requested.emit())
-	box.add_child(end_button)
+	end_menu_button = _big_button("Ana Menü", 40, Vector2(460, 90))
+	end_menu_button.name = "EndMenuButton"
+	end_menu_button.pressed.connect(func() -> void:
+		Sfx.play("click")
+		menu_requested.emit())
+	var row := HBoxContainer.new()
+	row.name = "EndButtons"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 40)
+	row.add_child(end_button)
+	row.add_child(end_menu_button)
+	box.add_child(row)
 
 
 ## Gün sonu özeti: üç sütun (gün sayıları | kariyer | hatalar) + sağda "Sonraki gün".

@@ -434,6 +434,11 @@ func get_field_controls() -> Dictionary:
 	return _field_controls
 
 
+## Yarım kalmış sürüklemeyi bırakır (duraklatma); sinyal göndermez.
+func cancel_drag() -> void:
+	_dragging = false
+
+
 ## Kartı boşaltır (başlık kalır) ve yarım kalmış sürüklemeyi bırakır.
 func clear() -> void:
 	remove_stamp()

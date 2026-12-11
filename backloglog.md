@@ -11,6 +11,20 @@ Kayıt şablonu:
 - **Notlar:** (varsa) önemli kararlar
 -->
 
+## 2026-12-11 — Ana menü, Krediler, Esc duraklatma (Faz 4)
+- **Özet:** Açılış sahnesi artık `scenes/menu.tscn` (`MainMenu`): Devam Et (yalnız kayıt varsa, "Gün X/7 · Y ₺"),
+  Yeni Oyun (kayıt varken onay, kaydı siler), Krediler (yapım, Godot MIT, Pixelify Sans + VT323 OFL, Endesga 32;
+  `LICENSES.md`'den), Çıkış (web'de gizli). Oyunda Esc = `PauseMenu` (Devam / Ana Menü onaylı / Çıkış; ağaç
+  duraklar, saat ve tween'ler durur, sürüklenen kaşe karar vermeden bırakılır). Oyun sonu ekranına "Ana Menü"
+  butonu. Başlık/alt başlık/yapımcı `GameData.GAME_TITLE` vb. sabitlerde (ad kesinleşince tek yerden değişir).
+  Kodu kodlama-ajani yazdı, orkestratör inceledi, test-ajani doğruladı. Onun bulgularıyla: yeni oyun hemen
+  1. günü kaydeder (gün ortası çıkışta Devam Et görünsün), duraklatma uyarısı duruma göre doğru metin verir,
+  gecikmeli sesler duraklatmada beklemeye alındı. 253/253 test.
+- **Değişen dosyalar:** `scenes/menu.tscn`, `scripts/ui/{main_menu,pause_menu,menu_ui}.gd` (yeni), `scripts/ui/{main,work_area,
+  stamp_tool,document_card,document_desk,sfx}.gd`, `scripts/data/game_data.gd`, `project.godot` (`run/main_scene`),
+  `tests/test_main_menu.gd` (yeni), `tests/test_save_system.gd`, `plan.md`, `CLAUDE.md`/`AGENTS.md`
+- **Notlar:** M (sessiz) duraklatmada da çalışır (bilerek). Menüde müzik yok. Başlık düz yazı, piksel logo bekliyor.
+
 ## 2026-12-11 — Kayıt/yükleme sistemi (Faz 4)
 - **Özet:** Kariyer `user://save.cfg`'ye kaydediliyor (ConfigFile, `[career]`, `version=1`). Kayıt yalnız gün
   aralarında yazılır ve her zaman "oynanacak sıradaki gün"ü tutar: gün sonu özetinde ve İNCELE alımında

@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="GümrükOyun"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/menu.tscn"
 config/features=PackedStringArray("4.7")
 
 [autoload]
@@ -23,11 +23,6 @@ BeckettRuntime="*uid://do68dqybesb7r"
 effort_schema=2
 dock_revealed=true
 
-[gui]
-
-theme/custom_font="res://assets/fonts/game_font.tres"
-
-
 [display]
 
 window/size/viewport_width=1920
@@ -37,6 +32,10 @@ window/stretch/mode="canvas_items"
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/beckett/plugin.cfg")
+
+[gui]
+
+theme/custom_font="res://assets/fonts/game_font.tres"
 
 [rendering]
 

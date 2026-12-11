@@ -74,7 +74,7 @@ static func play(id: String, delay: float = 0.0) -> void:
 	if instance == null:
 		return
 	if delay > 0.0:
-		instance.get_tree().create_timer(delay).timeout.connect(instance._play.bind(id))
+		instance.get_tree().create_timer(delay, false).timeout.connect(instance._play.bind(id))
 	else:
 		instance._play(id)
 
