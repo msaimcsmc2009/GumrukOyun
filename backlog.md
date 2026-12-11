@@ -54,3 +54,11 @@ Kayıt şablonu:
   görünür; kullanıcı "para gelmiyor" sandı. "Kasa ₺X · Bugün +Y" + karar anında "+10 ₺" önerildi; kullanıcı
   2026-12-10'da "şu an kasayı karıştırma" dedi. Kullanıcı tekrar açmadan dokunma.
 - **İlgili dosyalar:** `scripts/ui/device_strip.gd`, `scripts/logic/{day_state,career_state}.gd`
+
+## Geçici özet dosyası: beyineeklenecekler.md (Obsidian'a aktarılacak)
+- **Başlangıç:** 2026-12-11
+- **Amaç:** 11 Aralık çalışma gününün özeti köke `beyineeklenecekler.md` olarak kondu; kullanıcı ev bilgisayarında
+  Obsidian kasasına (`C:\Notlar\Beynim`) aktaracak.
+- **Kalanlar:** Kullanıcı aktardığını söyleyince dosyayı repodan sil, commit + push, bu kaydı backloglog'a taşı.
+- **İlgili dosyalar:** `beyineeklenecekler.md`
+- **Notlar:** 10 Aralık'ta aynı akış yapıldı (bkz. backloglog 2026-12-10). Kullanıcı söylemeden silme.
