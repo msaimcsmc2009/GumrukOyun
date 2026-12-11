@@ -231,7 +231,14 @@ func test_odd_file_values() -> void:
 
 
 func test_real_save_untouched_by_tests() -> void:
-	# run_tests yolu değiştirdiği için gerçek dosya burada oluşmamalı
-	SS.save(CareerState.new())
+	# run_tests yolu değiştirdiği için gerçek dosya (oyuncu oynadıysa var olabilir) değişmemeli / oluşmamalı
+	var real_before := FileAccess.get_file_as_bytes(SS.DEFAULT_PATH) if FileAccess.file_exists(SS.DEFAULT_PATH) else PackedByteArray()
+	var existed := FileAccess.file_exists(SS.DEFAULT_PATH)
+	var c := CareerState.new()
+	c.day_number = 6
+	c.money = 12345
+	SS.save(c)
 	assert_true(FileAccess.file_exists("user://test_save.cfg"))
-	assert_false(FileAccess.file_exists(SS.DEFAULT_PATH), "gerçek kayıt dosyasına dokunulmadı")
+	assert_eq(FileAccess.file_exists(SS.DEFAULT_PATH), existed, "gerçek kayıt oluşturulmadı/silinmedi")
+	if existed:
+		assert_eq(FileAccess.get_file_as_bytes(SS.DEFAULT_PATH), real_before, "gerçek kayıt dosyasına dokunulmadı")

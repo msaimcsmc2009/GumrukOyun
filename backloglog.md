@@ -11,6 +11,14 @@ Kayıt şablonu:
 - **Notlar:** (varsa) önemli kararlar
 -->
 
+## 2026-12-11 — Belge sürüklemede tezgâh -> masa geçişi yumuşatıldı
+- **Özet:** Belge masada açıldığı anda `docs_rect`'e sert sıkıştırılıyordu; fare ~200 px ilerleyene kadar belge
+  sınırda (x=630) takılı kalıyordu. Artık sürüklerken belge fareyi izler, alan dışına lastik gibi dirençle taşar
+  (`EDGE_GIVE`), açılınca fare belgenin sol kısmını tutar (`OPEN_GRAB_MAX_X`), bırakınca 0,16 sn'de alan içine kayar
+  (`DROP_SETTLE_SECONDS`). Ayrıca `test_real_save_untouched_by_tests` gerçek kayıt varken de doğru çalışacak şekilde
+  düzeltildi (kullanıcı oyunu oynayınca düşüyordu). 254/254 test; yeni test eski kodda takılmayı yakalıyor.
+- **Değişen dosyalar:** `scripts/ui/document_desk.gd`, `tests/test_ui_flow.gd`, `tests/test_save_scenarios.gd`
+
 ## 2026-12-11 — Ana menü, Krediler, Esc duraklatma (Faz 4)
 - **Özet:** Açılış sahnesi artık `scenes/menu.tscn` (`MainMenu`): Devam Et (yalnız kayıt varsa, "Gün X/7 · Y ₺"),
   Yeni Oyun (kayıt varken onay, kaydı siler), Krediler (yapım, Godot MIT, Pixelify Sans + VT323 OFL, Endesga 32;

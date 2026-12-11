@@ -12,6 +12,9 @@ const SLOT_GAP := 18.0
 const COUNTER_BOTTOM_PAD := 64.0                   # cihaz şeridi yüksekliği (tezgâhın en altı)
 const SLIDE_SECONDS := 0.35
 const SLIDE_STAGGER := 0.12
+const DROP_SETTLE_SECONDS := 0.16                  # bırakılan açık belgenin alan içine yumuşakça oturma süresi
+const EDGE_GIVE := 0.35                            # sürüklerken alan dışına taşma payı (lastik etkisi; 0 = sert duvar)
+const OPEN_GRAB_MAX_X := 110.0                     # masada açılınca fare belgenin sol kısmını tutar: belge masaya doğru uzanır
 
 var emerge_y := 520.0                              # ledge'in alt çizgisi: belgeler buradan (yuvadan) çıkıp tezgâha kayar
 var tray_rect := Rect2(0, 520, 608, 240)           # tezgâh bölgesi (bırakınca kapanır)
@@ -136,10 +139,10 @@ func _slot_position(card: DocumentCard) -> Vector2:
 	return Vector2(x, y)
 
 
-func _slide(card: DocumentCard, target: Vector2, delay: float) -> void:
+func _slide(card: DocumentCard, target: Vector2, delay: float, seconds: float = SLIDE_SECONDS) -> void:
 	_kill_tween(card)
 	var tw := create_tween()
-	tw.tween_property(card, "position", target, SLIDE_SECONDS).set_delay(delay) \
+	tw.tween_property(card, "position", target, seconds).set_delay(delay) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_tweens[card] = tw
 
@@ -192,6 +195,13 @@ func _clamp_to_docs(card: DocumentCard, pos: Vector2) -> Vector2:
 	return Vector2(clampf(pos.x, docs_rect.position.x, max_x), clampf(pos.y, docs_rect.position.y, max_y))
 
 
+## Sürüklerken: alan içinde fareyi birebir izler, dışında direnerek (EDGE_GIVE oranında) izler. Sert duvar yok,
+## böylece tezgâh->masa geçişinde belge takılmaz; bırakınca end_drag alan içine kaydırır.
+func _soft_clamp(card: DocumentCard, pos: Vector2) -> Vector2:
+	var c := _clamp_to_docs(card, pos)
+	return c + (pos - c) * EDGE_GIVE
+
+
 # ---------------------------------------------------------------- Sürükleme
 
 ## Yarım kalmış sürüklemeyi bırakır (duraklatma): kart olduğu yerde kalır, yerleşim düzelir.
@@ -224,16 +234,17 @@ func drag_to(card: DocumentCard, mouse_global: Vector2) -> void:
 	if want_open != card.is_open:
 		var old_size := card.size
 		card.set_open(want_open)
-		_grab_offset = Vector2(
-			_grab_offset.x * card.size.x / maxf(old_size.x, 1.0),
-			minf(_grab_offset.y, card.size.y - 6.0))
+		var gx := _grab_offset.x * card.size.x / maxf(old_size.x, 1.0)
+		if want_open:
+			gx = minf(gx, OPEN_GRAB_MAX_X)
+		_grab_offset = Vector2(gx, minf(_grab_offset.y, card.size.y - 6.0))
 		if want_open:
 			card_opened.emit(card)
 		else:
 			card_closed.emit(card)
 		layout_tray(true)
 	var pos := local_mouse - _grab_offset
-	card.position = _clamp_to_docs(card, pos) if card.is_open else pos
+	card.position = _soft_clamp(card, pos) if card.is_open else pos
 
 
 ## Fare bırakıldı: açık kart alan içine oturur, kapalı kart tepsideki yerine döner.
@@ -243,7 +254,11 @@ func end_drag(card: DocumentCard) -> void:
 	_drag_card = null
 	Sfx.play("paper")
 	if card.is_open:
-		card.position = _clamp_to_docs(card, card.position)
+		var target := _clamp_to_docs(card, card.position)
+		if target.distance_to(card.position) > 0.5:
+			_slide(card, target, 0.0, DROP_SETTLE_SECONDS)
+		else:
+			card.position = target
 	layout_tray(true)
 
 

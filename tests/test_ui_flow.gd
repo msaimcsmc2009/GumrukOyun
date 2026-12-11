@@ -204,12 +204,14 @@ func test_drag_drop_between_tray_and_desk() -> void:
 	assert_true(card.is_open, "İşlem Alanı üzerinde açılır")
 	assert_true(wa.inspect._targets.has(RuleChecker.FIELD_PERMIT_PLATE), "açılınca alanı hedef olur")
 	desk.end_drag(card)
+	_settle(desk)
 	assert_true(desk.docs_rect.encloses(Rect2(card.position, card.size)), "belge alan içinde kalır")
 	assert_false(desk.tray_cards().has(card))
 	# uç noktaya bırakılırsa kenarlara sıkıştırılır
 	desk.begin_drag(card, card.global_position + Vector2(5, 5))
 	desk.drag_to(card, origin + Vector2(1900, 600))
 	desk.end_drag(card)
+	_settle(desk)  # bırakınca alan içine yumuşakça kayar
 	assert_true(desk.docs_rect.encloses(Rect2(card.position, card.size)), "sağ-alt köşede de alan içinde")
 	assert_true(card.position.x + card.size.x <= 1660.0 + 0.01, "düğme sütununa taşmaz")
 	# geri tepsiye
@@ -338,3 +340,32 @@ func test_vehicle_exit_directions_and_window_clip() -> void:
 	m2._tween.custom_step(m2.VEHICLE_LEAVE_SECONDS * 0.8)
 	assert_true(m2.vehicle.position.x < stop2, "GEÇME aracı sola geri döner")
 	_free_main(m2)
+
+
+## Belge kaydırma tween'lerini (bırakınca alana oturma, tepsi dizilimi) anında bitirir.
+func _settle(desk: DocumentDesk) -> void:
+	for tw in desk._tweens.values():
+		if tw != null and tw.is_valid():
+			tw.custom_step(3.0)
+
+
+## Tezgâh -> masa geçişi takılmaz: sınırı geçer geçmez belge fareyle birlikte hareket eder (sert kenar yok).
+func test_drag_across_boundary_follows_mouse_smoothly() -> void:
+	var main := _new_main()
+	_begin_shift_and_arrive(main)
+	var wa: WorkArea = main.work_area
+	var desk: DocumentDesk = wa.desk
+	var card: DocumentCard = wa.permit_card
+	var origin := desk.global_position
+	desk.begin_drag(card, card.global_position + Vector2(20, 10))
+	var prev_x := -INF
+	# sınırın (x=608) hemen sağından adım adım sağa: her adımda belge de sağa gitmeli
+	for i in 12:
+		desk.drag_to(card, origin + Vector2(612 + i * 12, 300))
+		assert_true(card.is_open)
+		assert_true(card.position.x > prev_x + 1.0, "adım %d: belge fareyle ilerler (%.1f -> %.1f)" % [i, prev_x, card.position.x])
+		prev_x = card.position.x
+	desk.end_drag(card)
+	_settle(desk)
+	assert_true(desk.docs_rect.encloses(Rect2(card.position, card.size)), "bırakınca alan içine oturur")
+	_free_main(main)
